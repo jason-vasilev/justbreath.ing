@@ -1,10 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Menu, X } from "lucide-react";
-import { Sidebar } from "./components/Sidebar";
+import { SlidersHorizontal } from "lucide-react";
+import { Sidebar, Logo } from "./components/Sidebar";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
 import { Protocol } from "./types";
-import { PROTOCOLS, MAX_DURATION } from "./constants";
+import {
+  PROTOCOLS,
+  MAX_DURATION,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from "./constants";
+import { PhaseType } from "./types";
 
 const STORAGE_KEY = "breathflow-settings";
 // Matches Tailwind's md breakpoint, where the drawer becomes a static panel
@@ -19,7 +25,17 @@ const clampLeftW = (w: number) => Math.min(MAX_LEFT_W, Math.max(MIN_LEFT_W, w));
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 const CUSTOM_PROTOCOL = PROTOCOLS.find((p) => p.id === "custom")!;
-const PHASE_KEYS = ["inhale", "holdIn", "exhale", "holdOut"] as const;
+const PHASE_KEYS = PHASE_ORDER;
+// Static class names so Tailwind can find them
+const PHASE_DOT: Record<PhaseType, string> = {
+  inhale: "bg-phase-inhale",
+  holdIn: "bg-phase-holdIn",
+  exhale: "bg-phase-exhale",
+  holdOut: "bg-phase-holdOut",
+};
+// Keys that already act on the focused control, so Space is left to them
+const SPACE_TARGETS =
+  'button, a, input, select, textarea, summary, [role="separator"], [contenteditable]';
 
 type Durations = Protocol["durations"];
 
@@ -100,7 +116,10 @@ export default function App() {
 
   // Resizable layout state (percentage)
   const [leftPanelWidth, setLeftPanelWidth] = useState(() =>
-    typeof saved.leftPanelWidth === "number" ? saved.leftPanelWidth : 50,
+    typeof saved.leftPanelWidth === "number" &&
+    Number.isFinite(saved.leftPanelWidth)
+      ? clampLeftW(saved.leftPanelWidth)
+      : 50,
   );
   const mainRef = useRef<HTMLElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
@@ -108,23 +127,28 @@ export default function App() {
 
   // Save persistence & Apply Theme
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        protocolId: currentProtocol.id,
-        customDurations,
-        isLooping,
-        enableSound,
-        darkMode,
-        leftPanelWidth,
-      }),
-    );
-
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
+    // Storage can be full or blocked (private mode); the app works without it
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          protocolId: currentProtocol.id,
+          customDurations,
+          isLooping,
+          enableSound,
+          darkMode,
+          leftPanelWidth,
+        }),
+      );
+    } catch (e) {
+      console.error("Failed to save settings", e);
     }
+
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    // Match the browser chrome to the page background
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", darkMode ? "#141218" : "#fbf7fe");
   }, [
     currentProtocol.id,
     customDurations,
@@ -180,6 +204,7 @@ export default function App() {
     phaseDurationMs,
     getPhaseElapsedMs,
     secondsRemaining,
+    cycles,
     toggle,
     reset,
   } = useBreathTimer({
@@ -187,6 +212,47 @@ export default function App() {
     isLooping,
     enableSound,
   });
+
+  // Space starts and pauses, unless a control that uses Space has focus
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isMobileDrawerOpen) return;
+      if (e.target instanceof Element && e.target.closest(SPACE_TARGETS))
+        return;
+      e.preventDefault();
+      toggle();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [toggle, isMobileDrawerOpen]);
+
+  // Keep the screen awake while a session runs. The browser drops the lock
+  // when the tab is hidden, so ask again when it comes back.
+  useEffect(() => {
+    if (status !== "running" || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) next.release().catch(() => {});
+        else lock = next;
+      } catch {
+        // Denied (low battery, permissions): the session still runs
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") acquire();
+    };
+    acquire();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      lock?.release().catch(() => {});
+    };
+  }, [status]);
 
   // Dragging Logic: write --left-w on each move, commit to state (and storage)
   // on pointer-up. touch-none on the handle stops touch drags from scrolling.
@@ -260,57 +326,106 @@ export default function App() {
     setCustomDurations((prev) => ({ ...prev, [key]: val }));
   };
 
+  const inSession = status === "running" || status === "paused";
+  const activePhases = PHASE_ORDER.filter(
+    (p) => currentProtocol.durations[p] > 0,
+  );
+
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col md:flex-row bg-md-sys-light-background dark:bg-md-sys-dark-background text-md-sys-light-onBackground dark:text-md-sys-dark-onBackground transition-colors duration-500">
+    <div className="h-dvh w-screen overflow-hidden flex flex-col md:flex-row bg-surface text-on-surface">
       {/* Mobile Header (Hidden on tablet/desktop) */}
-      <div className="md:hidden p-4 flex justify-between items-center z-50 bg-md-sys-light-surface dark:bg-md-sys-dark-surface shadow-xs shrink-0">
-        <h1 className="flex items-center gap-1 font-bold text-xl tracking-tight">
-          <span className="sr-only">Breath.ing</span>
-          <span aria-hidden="true">Breath</span>
-          <span
-            aria-hidden="true"
-            className="text-md-sys-light-primary dark:text-md-sys-dark-primary"
-          >
-            .
-          </span>
-          <span aria-hidden="true">ing</span>
-        </h1>
+      <header
+        inert={isMobileDrawerOpen}
+        className="md:hidden pl-5 pr-3 py-2 flex justify-between items-center bg-surface border-b border-outline-subtle shrink-0"
+      >
+        {/* On desktop the settings panel shows the logo, so there is one h1 */}
+        {!isDesktop && <Logo />}
         <button
           ref={menuButtonRef}
+          type="button"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-label={sidebarOpen ? "Close settings" : "Open settings"}
           aria-expanded={sidebarOpen}
           aria-controls={DRAWER_ID}
-          className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+          className="icon-btn"
         >
-          {sidebarOpen ? <X /> : <Menu />}
+          <SlidersHorizontal aria-hidden="true" />
         </button>
-      </div>
+      </header>
 
       {/* Main Content Area (Animation) - Dynamic Width */}
       <main
         ref={mainRef}
         id={MAIN_ID}
         inert={isMobileDrawerOpen}
-        className="relative flex flex-col items-center justify-center p-4 lg:p-10 h-full w-full md:w-[var(--left-w)] order-2 md:order-1 shrink-0 overflow-hidden"
+        className="relative isolate flex flex-col items-center justify-center p-4 lg:p-10 flex-1 min-h-0 md:flex-none md:h-full w-full md:w-[var(--left-w)] order-2 md:order-1 overflow-hidden"
         style={{ "--left-w": `${leftPanelWidth}%` } as React.CSSProperties}
       >
-        <div className="transform scale-75 md:scale-90 lg:scale-100 xl:scale-110 transition-transform duration-500">
-          <BreathCircle
-            phase={phase}
-            phaseKey={phaseKey}
-            phaseDurationMs={phaseDurationMs}
-            status={status}
-            getPhaseElapsedMs={getPhaseElapsedMs}
-            seconds={secondsRemaining}
-            isActive={isActive}
-            onClick={toggle}
-          />
+        {/* Backdrop: a soft primary glow that drifts slowly */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 pointer-events-none motion-safe:animate-drift bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_14%,transparent),transparent)]"
+        />
+
+        {/* The circle takes the free space, so the strip below never covers it */}
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+          <div className="transform scale-75 md:scale-90 lg:scale-100 xl:scale-110 transition-transform duration-500 motion-safe:animate-fade-scale">
+            <BreathCircle
+              phase={phase}
+              phaseKey={phaseKey}
+              phaseDurationMs={phaseDurationMs}
+              status={status}
+              getPhaseElapsedMs={getPhaseElapsedMs}
+              seconds={secondsRemaining}
+              isActive={isActive}
+              onClick={toggle}
+            />
+          </div>
         </div>
 
-        {/* Footer Credit */}
-        <div className="absolute bottom-4 left-4 text-xs text-md-sys-light-onSurfaceVariant dark:text-md-sys-dark-onSurfaceVariant font-medium md:left-1/2 md:-translate-x-1/2 md:text-center w-full">
-          JustBreath.ing v3.1
+        {/* Session strip: the phases of this protocol, with the current one lit.
+            Hidden on very short screens (phone in landscape), where the
+            circle needs all the room. */}
+        <div className="shrink-0 flex flex-col items-center gap-3 pointer-events-none [@media(max-height:560px)]:hidden">
+          <ol
+            aria-label={`${currentProtocol.name} phases`}
+            className="flex flex-wrap justify-center gap-1.5"
+          >
+            {activePhases.map((p) => {
+              const current = inSession && p === phase;
+              return (
+                <li
+                  key={p}
+                  aria-current={current ? "step" : undefined}
+                  className={`flex items-center gap-2 h-8 pl-2.5 pr-3 rounded-full border text-sm transition-colors duration-300 ${
+                    current
+                      ? "border-transparent bg-surface-high text-on-surface font-medium"
+                      : "border-outline-subtle text-on-surface-dim"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 rounded-full transition-opacity duration-300 ${PHASE_DOT[p]} ${current ? "" : "opacity-50"}`}
+                  />
+                  {PHASE_LABELS[p]}
+                  <span className="tabular-nums">
+                    {currentProtocol.durations[p]}s
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="h-5 text-sm text-on-surface-dim text-center">
+            {cycles > 0 ? (
+              `${cycles} ${cycles === 1 ? "cycle" : "cycles"} done`
+            ) : inSession ? null : (
+              <>
+                Tap the lungs
+                <span className="hidden md:inline"> or press Space</span> to
+                begin
+              </>
+            )}
+          </p>
         </div>
       </main>
 
@@ -326,11 +441,11 @@ export default function App() {
         aria-valuemin={MIN_LEFT_W}
         aria-valuemax={MAX_LEFT_W}
         tabIndex={0}
-        className="relative hidden md:flex items-center justify-center w-1 hover:w-2 -ml-0.5 hover:-ml-1 z-50 cursor-col-resize touch-none before:absolute before:inset-y-0 before:-inset-x-2 bg-transparent hover:bg-md-sys-light-primary/50 dark:hover:bg-md-sys-dark-primary/50 transition-all active:bg-md-sys-light-primary dark:active:bg-md-sys-dark-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-md-sys-light-primary dark:focus-visible:outline-md-sys-dark-primary order-1"
+        className="group relative hidden md:flex items-center justify-center w-px z-50 cursor-col-resize touch-none before:absolute before:inset-y-0 before:-inset-x-2.5 bg-outline-subtle hover:bg-primary active:bg-primary transition-colors order-1"
         onPointerDown={handlePointerDown}
         onKeyDown={handleSeparatorKeyDown}
       >
-        <div className="h-8 w-0.5 bg-md-sys-light-outline/20 dark:bg-md-sys-dark-outline/20 rounded-full" />
+        <div className="absolute left-1/2 -translate-x-1/2 h-10 w-1.5 rounded-full bg-outline-subtle group-hover:bg-primary group-active:bg-primary transition-colors" />
       </div>
 
       {/* Sidebar / Drawer - Takes remaining space */}
@@ -344,21 +459,20 @@ export default function App() {
         aria-modal={isMobileDrawerOpen ? true : undefined}
         aria-label={isMobileDrawerOpen ? "Settings" : undefined}
         className={`
-            fixed md:static inset-y-0 right-0 z-40 outline-hidden
-            w-[85vw] md:w-auto md:flex-1
-            transform transition-transform duration-300 ease-out
+            fixed md:static inset-y-0 right-0 z-[60] md:z-auto outline-hidden
+            w-[min(88vw,26rem)] md:w-auto md:flex-1 md:min-w-0
+            transform transition-transform duration-300 ease-out-expo motion-reduce:transition-none
             ${sidebarOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}
-            bg-md-sys-light-surface dark:bg-md-sys-dark-surface
-            border-l border-md-sys-light-outline/10 dark:border-md-sys-dark-outline/10
-            order-1 md:order-2 shadow-2xl md:shadow-none h-full flex flex-col
+            bg-surface border-l border-outline-subtle md:border-l-0
+            order-1 md:order-2 h-full flex flex-col
         `}
-        // No inline width needed here as flex-1 takes the rest, but we keep it clean
       >
         <Sidebar
           currentProtocol={currentProtocol}
           onProtocolChange={handleProtocolChange}
           onDurationChange={handleDurationChange}
-          isActive={isActive}
+          status={status}
+          isDesktop={isDesktop}
           onToggle={toggle}
           onReset={reset}
           isLooping={isLooping}
@@ -366,15 +480,15 @@ export default function App() {
           enableSound={enableSound}
           setEnableSound={setEnableSound}
           darkMode={darkMode}
-          toggleDarkMode={() => setDarkMode(darkMode)}
+          toggleDarkMode={() => setDarkMode((d) => !d)}
           onCloseMobile={() => setSidebarOpen(false)}
         />
       </div>
 
       {/* Overlay for mobile sidebar */}
-      {sidebarOpen && (
+      {isMobileDrawerOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 md:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-black/50 z-[55]"
           onClick={() => setSidebarOpen(false)}
         />
       )}

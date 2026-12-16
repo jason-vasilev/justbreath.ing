@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Just Breath.ing</title>
+    <title>justbreath.ing · Guided breathing timer</title>
+    <meta
+      name="description"
+      content="A free guided breathing timer. Follow box breathing, 4-7-8, coherent breathing or your own timings."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fbf7fe" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       // Apply the saved theme before first paint. Same rule as App.tsx.
@@ -17,18 +23,18 @@
             ? s.darkMode
             : !!window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (dark) document.documentElement.classList.add("dark");
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // Browser toolbar color; App.tsx keeps it current after this
+        if (dark)
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", "#141218");
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>This breathing timer needs JavaScript to run.</noscript>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

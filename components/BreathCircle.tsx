@@ -33,6 +33,7 @@ const BREATH_EASING = 'cubic-bezier(0.37, 0, 0.63, 1)';
 
 // Lung color for each phase while running. Tailwind 400 shades, so the dark
 // timer text keeps at least 4.5:1 on every phase color (violet-500 was 4.05:1).
+// Keep in sync with the --color-phase-* tokens in index.css.
 const PHASE_FILLS: Record<PhaseType, string> = {
   inhale: '#34d399',
   holdIn: '#fbbf24',
@@ -40,8 +41,8 @@ const PHASE_FILLS: Record<PhaseType, string> = {
   holdOut: '#a78bfa',
 };
 
-// Lung color when idle or paused (gray-400)
-const IDLE_FILL = '#9ca3af';
+// Lung color when idle or paused (--color-lung-idle)
+const IDLE_FILL = '#dbb8ff';
 
 // Halo in the lung color, so the dark timer text stays readable where it
 // crosses the gap between the lungs or the dark page.
@@ -51,10 +52,6 @@ const HALO_OFFSETS: [number, number][] = [
 
 const textHalo = (color: string) =>
   [...HALO_OFFSETS.map(([x, y]) => `${x}px ${y}px 0 ${color}`), `0 0 8px ${color}`].join(', ');
-
-// "Tap to begin" pulse. Stops at 0.7 opacity (not 0.5 like animate-pulse) so
-// the hint stays above 4.5:1 contrast.
-const HINT_PULSE: Keyframe[] = [{ opacity: 1 }, { opacity: 0.7 }, { opacity: 1 }];
 
 // Alpha profile of the old glow (a 396px disc under blur(64px)), sampled as
 // [% of gradient radius, hex alpha] on a 652px box so it fades out fully.
@@ -136,46 +133,35 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
     animPhaseKeyRef.current = null;
   }, []);
 
-  const hintRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = hintRef.current;
-    if (!el || typeof el.animate !== 'function') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const anim = el.animate(HINT_PULSE, {
-      duration: 2000,
-      easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
-      iterations: Infinity,
-    });
-    return () => anim.cancel();
-  }, [isActive]);
-
-  const label = PHASE_LABELS[phase];
+  const isPaused = status === 'paused';
+  // The session is under way (running or paused), so the phase stays on screen
+  const inSession = isActive || isPaused;
+  const label = isActive ? PHASE_LABELS[phase] : isPaused ? 'Paused' : 'Start';
 
   const fillColor = isActive ? PHASE_FILLS[phase] : IDLE_FILL;
   const halo = textHalo(fillColor);
 
   return (
     <div className="relative flex items-center justify-center w-full h-full min-h-[400px]">
-      
+
       {/* Guide Circles (Min/Max Expansion Limits) */}
-      {isActive && (
+      {inSession && (
         <>
           {/* Min (Rest) Limit - Matches Scale 1.0 Visuals */}
-          <div 
-            className="absolute rounded-full border border-dashed border-md-sys-light-outline/40 dark:border-md-sys-dark-outline/40 pointer-events-none transition-opacity duration-1000"
+          <div
+            className="absolute rounded-full border border-dashed border-outline/40 pointer-events-none"
             style={{ width: `${VISUAL_SIZE_REST}px`, height: `${VISUAL_SIZE_REST}px` }}
           />
           {/* Max Limit - Matches Scale 1.35 Visuals */}
-          <div 
-            className="absolute rounded-full border border-dashed border-md-sys-light-outline/40 dark:border-md-sys-dark-outline/40 pointer-events-none transition-opacity duration-1000"
+          <div
+            className="absolute rounded-full border border-dashed border-outline/40 pointer-events-none"
             style={{ width: `${VISUAL_SIZE_MAX}px`, height: `${VISUAL_SIZE_MAX}px` }}
           />
         </>
       )}
 
       {/* 1. ANIMATION LAYER (Lungs) */}
-      <div 
+      <div
         ref={lungRef}
         className="absolute flex items-center justify-center pointer-events-none"
         style={{
@@ -186,7 +172,7 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
         {/* Glow Effect - Pulsates during hold phases. A radial gradient per phase
             instead of a blur; phase changes cross-fade with opacity only. */}
         {isActive && (
-           <div 
+           <div
              className={`absolute -inset-44 opacity-60 motion-reduce:hidden ${isHolding ? 'animate-pulse-fast' : ''}`}
            >
              {(Object.keys(GLOW_GRADIENTS) as PhaseType[]).map((p) => (
@@ -200,11 +186,12 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
         )}
 
         {/* SVG Lungs */}
-        <svg 
-            viewBox="0 0 200 200" 
+        <svg
+            viewBox="0 0 200 200"
+            aria-hidden="true"
             className="w-full h-full overflow-visible"
-            style={{ 
-                fill: 'url(#lungGradient)', 
+            style={{
+                fill: 'url(#lungGradient)',
                 filter: 'drop-shadow(0px 10px 20px rgba(0,0,0,0.2))'
             }}
         >
@@ -215,10 +202,10 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
                     <stop offset="100%" className="transition-[stop-color] duration-500" style={{ stopColor: fillColor, stopOpacity: 1 }} />
                 </linearGradient>
             </defs>
-            
+
             {/* Left Lung */}
             <path d="M 95 40 Q 70 20 50 45 Q 30 70 35 110 Q 40 150 70 160 Q 90 165 95 130 Z" />
-            
+
             {/* Right Lung (Mirrored) */}
             <path d="M 105 40 Q 130 20 150 45 Q 170 70 165 110 Q 160 150 130 160 Q 110 165 105 130 Z" />
         </svg>
@@ -236,38 +223,30 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
       <button
         type="button"
         onClick={onClick}
-        aria-label={isActive ? 'Pause breathing' : 'Start breathing'}
-        className="relative z-20 flex flex-col items-center justify-center cursor-pointer w-64 h-64 rounded-full appearance-none bg-transparent border-0 p-0 m-0 font-[inherit] text-inherit hover:bg-white/5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-md-sys-light-primary dark:focus-visible:outline-md-sys-dark-primary"
+        aria-label={isActive ? 'Pause breathing' : isPaused ? 'Resume breathing' : 'Start breathing'}
+        className="relative z-20 flex flex-col items-center justify-center w-64 h-64 rounded-full appearance-none bg-transparent border-0 p-0 m-0 font-[inherit] text-ink hover:bg-on-surface/5 transition-colors outline-offset-4"
       >
         {/* Animated Label */}
-        <span className="h-12 flex items-center justify-center overflow-hidden">
-            <span 
-              key={`${isActive ? label : 'start'}`} // Triggers animation on change
-              className="text-3xl sm:text-4xl tracking-wide font-medium text-md-sys-light-onBackground animate-fade-scale motion-reduce:animate-none block"
+        <span className="h-14 flex items-center justify-center overflow-hidden">
+            <span
+              key={label} // Triggers animation on change
+              className={`tracking-wide font-medium animate-fade-scale motion-reduce:animate-none block ${inSession ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'}`}
               style={{ textShadow: halo }}
             >
-              {isActive ? label : 'Start'}
+              {label}
             </span>
         </span>
 
-        {/* Timer */}
-        <span
-          className="text-6xl sm:text-7xl font-bold tabular-nums text-md-sys-light-onBackground transition-[text-shadow] duration-500 mt-2"
-          style={{ textShadow: halo }}
-        >
-          {isActive ? seconds : 'Go'}
-        </span>
+        {/* Timer: shown once the session is under way */}
+        {inSession && (
+          <span
+            className="text-6xl sm:text-7xl font-bold tabular-nums transition-[text-shadow] duration-500 mt-2"
+            style={{ textShadow: halo }}
+          >
+            {seconds}
+          </span>
+        )}
       </button>
-
-      {/* Hint */}
-      {!isActive && (
-        <div
-          ref={hintRef}
-          className="absolute bottom-12 text-center text-md-sys-light-onBackground dark:text-md-sys-dark-onBackground font-medium"
-        >
-            Tap to begin
-        </div>
-      )}
     </div>
   );
 };

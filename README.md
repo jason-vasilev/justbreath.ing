@@ -9,13 +9,14 @@ your own timings, then follow the animated circle through each phase.
 Features:
 
 - Preset and custom breathing protocols
-- Looping sessions and optional sound guidance
-- Light and dark themes
+- Looping sessions, a cycle counter and optional voice guidance
+- Light and dark themes, sharing a design with wandomize.me
+- Space starts and pauses; the screen stays awake during a session
 - Curated breathwork resources
 
 ## Run locally
 
-Prerequisite: Node.js 18 or later.
+Prerequisite: Node.js 22.12 or later.
 
 ```sh
 npm install
@@ -34,17 +35,17 @@ index.css             Tailwind v4 entry, theme tokens and global styles
 index.tsx             React entry point
 App.tsx               App layout and state
 components/           BreathCircle (animation) and Sidebar (controls)
-public/               Static files (favicon)
+public/               Static files (favicon, CNAME)
 hooks/useBreathTimer  Breathing phase timer
 constants.ts          Protocol presets and phase labels
 types.ts              Shared types
 ```
 
-## History
+## Deployment
 
-The project started as a Google AI Studio export. See
-[docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) for the cleanup and
-improvement work done since then.
+Pushing to `main` builds the app and publishes `dist/` to GitHub Pages
+(`.github/workflows/deploy.yml`). The repository's Pages source must be set to
+"GitHub Actions".
 
 ## License
 

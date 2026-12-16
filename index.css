@@ -1,51 +1,54 @@
 /* Tailwind v4 entry point. Source detection is limited to app files
-   so docs/ and dist/ are never scanned. */
+   so dist/ is never scanned. */
 @import "tailwindcss" source(none);
 
 @source "./*.{ts,tsx}";
 @source "./components";
 @source "./hooks";
 
-/* Class-based dark mode (was `darkMode: 'class'`). */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Theme is set by data-theme on <html> (see index.html and App.tsx). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Material 3 tokens shared with wandomize.me. Utilities read the variables,
+   so the dark block below re-colors everything without `dark:` classes. */
 @theme {
-  --font-sans: "Roboto", sans-serif;
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
-  /* Material 3 baseline palette. Keys keep the camelCase names the
-     components use, e.g. bg-md-sys-light-surfaceVariant/50. */
-  --color-md-sys-light-primary: #6750a4;
-  --color-md-sys-light-onPrimary: #ffffff;
-  --color-md-sys-light-primaryContainer: #eaddff;
-  --color-md-sys-light-onPrimaryContainer: #21005d;
-  --color-md-sys-light-secondary: #625b71;
-  --color-md-sys-light-secondaryContainer: #e8def8;
-  --color-md-sys-light-onSecondaryContainer: #1d192b;
-  --color-md-sys-light-background: #fffbfe;
-  --color-md-sys-light-onBackground: #1c1b1f;
-  --color-md-sys-light-surface: #f7f2fa; /* Surface 1 */
-  --color-md-sys-light-surfaceVariant: #e7e0ec;
-  --color-md-sys-light-onSurface: #1c1b1f;
-  --color-md-sys-light-onSurfaceVariant: #49454f;
-  --color-md-sys-light-outline: #79747e;
+  --color-primary: #7e22ce;
+  --color-on-primary: #ffffff;
+  /* Filled buttons. Apart from primary, so white text keeps 4.5:1 in the
+     dark theme, where primary itself is too light for it. */
+  --color-primary-fill: #7e22ce;
+  --color-primary-fill-hover: #6b1fb0;
+  --color-primary-fill-active: #5b1a96;
+  --color-primary-container: #eed6ff;
+  --color-on-primary-container: #2a0a52;
+  --color-surface: #fbf7fe;
+  --color-surface-low: #ffffff;
+  --color-surface-high: #ece6f0;
+  --color-on-surface: #1d1b20;
+  --color-on-surface-dim: #49454f;
+  --color-outline: #79747e;
+  --color-outline-subtle: #cac4d0;
+  --color-focus: #7e22ce;
+  --color-error: #b3261e;
 
-  --color-md-sys-dark-primary: #d0bcff;
-  --color-md-sys-dark-onPrimary: #381e72;
-  --color-md-sys-dark-primaryContainer: #4f378b;
-  --color-md-sys-dark-onPrimaryContainer: #eaddff;
-  --color-md-sys-dark-secondary: #ccc2dc;
-  --color-md-sys-dark-secondaryContainer: #4a4458;
-  --color-md-sys-dark-onSecondaryContainer: #e8def8;
-  --color-md-sys-dark-background: #1c1b1f;
-  --color-md-sys-dark-onBackground: #e6e1e5;
-  --color-md-sys-dark-surface: #2b2930; /* Surface 1 */
-  --color-md-sys-dark-surfaceVariant: #49454f;
-  --color-md-sys-dark-onSurface: #e6e1e5;
-  --color-md-sys-dark-onSurfaceVariant: #cac4d0;
-  --color-md-sys-dark-outline: #938f99;
+  /* Fixed colors: the same in both themes. */
+  --color-ink: #1d1b20; /* text on the lungs */
+  --color-lung-idle: #dbb8ff;
+  --color-phase-inhale: #34d399;
+  --color-phase-holdIn: #fbbf24;
+  --color-phase-exhale: #60a5fa;
+  --color-phase-holdOut: #a78bfa;
 
-  --animate-fade-scale: fadeScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-fade-scale: fadeScale 0.6s var(--ease-out-expo) both;
   --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-rise: rise 0.7s var(--ease-out-expo) both;
+  --animate-drift: drift 18s ease-in-out infinite alternate;
 
   @keyframes fadeScale {
     0% {
@@ -63,16 +66,65 @@
       opacity: 0.5;
     }
   }
+
+  /* Entrance: sections fade up in turn (delay set with --rise-delay). */
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Slow drift of the backdrop glow behind the lungs. */
+  @keyframes drift {
+    0% {
+      transform: translate3d(-4%, -3%, 0) scale(1);
+    }
+    100% {
+      transform: translate3d(4%, 3%, 0) scale(1.12);
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #b14bf4;
+  --color-on-primary: #ffffff;
+  --color-primary-fill: #8a2be2;
+  --color-primary-fill-hover: #9333ea;
+  --color-primary-fill-active: #9a3eec;
+  --color-primary-container: #4b148a;
+  --color-on-primary-container: #eed6ff;
+  --color-surface: #141218;
+  --color-surface-low: #1d1b20;
+  --color-surface-high: #2b2930;
+  --color-on-surface: #e6e0e9;
+  --color-on-surface-dim: #cac4d0;
+  --color-outline: #938f99;
+  --color-outline-subtle: #49454f;
+  --color-focus: #eed6ff;
+  --color-error: #f2b8b5;
 }
 
 @layer base {
-  /* Tailwind v3 defaults that v4 changed. */
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+  html,
+  body {
+    margin: 0;
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
   }
 
   button:not(:disabled),
@@ -80,13 +132,19 @@
     cursor: pointer;
   }
 
-  body {
-    margin: 0;
-    font-family: var(--font-sans);
-    overflow-x: hidden;
+  button,
+  a,
+  label,
+  [role="separator"] {
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Custom scrollbar for a Material feel. */
+  /* One focus style for every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
   }
@@ -96,11 +154,89 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #bbb;
+    background: var(--color-outline-subtle);
     border-radius: 4px;
   }
+}
 
-  .dark ::-webkit-scrollbar-thumb {
-    background: #555;
+@layer components {
+  /* Pill buttons with Material state layers, as on wandomize.me. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--color-primary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-filled {
+    background: var(--color-primary-fill);
+    color: var(--color-on-primary);
+  }
+
+  .btn-filled:hover {
+    background: var(--color-primary-fill-hover);
+  }
+
+  .btn-filled:active {
+    background: var(--color-primary-fill-active);
+  }
+
+  .btn-outlined {
+    border-color: var(--color-outline);
+  }
+
+  .btn-outlined:hover {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  }
+
+  .btn-outlined:active {
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--color-on-surface-dim);
+    transition: background-color 0.15s;
+  }
+
+  .icon-btn:hover {
+    background: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  }
+
+  .icon-btn:active {
+    background: color-mix(in srgb, var(--color-on-surface) 14%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .icon-btn {
+    transition: none;
+  }
+
+  .btn:active {
+    transform: none;
   }
 }

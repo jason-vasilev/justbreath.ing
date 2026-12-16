@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Protocol, PhaseType } from '../types';
+import { PHASE_ORDER } from '../constants';
 
 interface UseBreathTimerProps {
   durations: Protocol['durations'];
@@ -9,8 +10,6 @@ interface UseBreathTimerProps {
 
 // 'finished': a non-looping session completed; toggle() starts a fresh session.
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'finished';
-
-const PHASE_ORDER: PhaseType[] = ['inhale', 'holdIn', 'exhale', 'holdOut'];
 
 const VOICE_CUES: Record<PhaseType, string> = {
   inhale: 'Inhale',
@@ -40,6 +39,8 @@ export const useBreathTimer = ({ durations, isLooping, enableSound }: UseBreathT
   // Increments on every phase entry so consumers can restart per-phase
   // animations even when the same phase repeats (e.g. only inhale is non-zero).
   const [phaseKey, setPhaseKey] = useState(0);
+  // Full cycles completed in the current session
+  const [cycles, setCycles] = useState(0);
 
   // Loop/timing state
   const statusRef = useRef<TimerStatus>('idle');
@@ -197,9 +198,12 @@ export const useBreathTimer = ({ durations, isLooping, enableSound }: UseBreathT
         next = getNextPhase(next);
 
         // Cycle boundary
-        if (next === 'inhale' && !isLoopingRef.current) {
-          rewind('finished');
-          return false;
+        if (next === 'inhale') {
+          setCycles(c => c + 1);
+          if (!isLoopingRef.current) {
+            rewind('finished');
+            return false;
+          }
         }
 
         if (getDurationMs(next) > 0) {
@@ -243,6 +247,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound }: UseBreathT
 
   const reset = useCallback(() => {
     rewind('idle');
+    setCycles(0);
     getSpeech()?.cancel();
   }, [rewind]);
 
@@ -281,6 +286,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound }: UseBreathT
     const first = PHASE_ORDER.find(p => getDurationMs(p) > 0);
     if (!first) return; // every phase is 0 seconds
     pausedAtRef.current = null;
+    setCycles(0);
     enterPhase(first, now);
     updateStatus('running');
   }, [updateStatus, getDurationMs, enterPhase]);
@@ -301,6 +307,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound }: UseBreathT
     phaseDurationMs: durations[phase] * 1000,
     getPhaseElapsedMs,
     secondsRemaining,
+    cycles,
     toggle,
     reset
   };
