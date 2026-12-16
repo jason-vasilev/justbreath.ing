@@ -310,7 +310,7 @@ export default function App() {
 
         {/* Footer Credit */}
         <div className="absolute bottom-4 left-4 text-xs text-md-sys-light-onSurfaceVariant dark:text-md-sys-dark-onSurfaceVariant font-medium md:left-1/2 md:-translate-x-1/2 md:text-center w-full">
-          Breath.ing v3.1
+          JustBreath.ing v3.1
         </div>
       </main>
 

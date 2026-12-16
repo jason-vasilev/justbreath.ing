@@ -37,7 +37,7 @@ interface SidebarProps {
 // name is given once as plain text so it is not read in pieces.
 const Logo = () => (
   <h1 className="select-none">
-    <span className="sr-only">Breath.ing</span>
+    <span className="sr-only">Justbreath.ing</span>
     <span aria-hidden="true" className="flex items-baseline">
       <span className="text-2xl lg:text-3xl font-bold tracking-tight text-md-sys-light-onSurface dark:text-md-sys-dark-onSurface">
         Breath

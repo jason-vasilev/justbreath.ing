@@ -1,4 +1,4 @@
-# breath.ing
+# justbreath.ing
 
 Your guide into the world of breathwork.
 
