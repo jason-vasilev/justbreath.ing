@@ -1,4 +1,4 @@
-import { Protocol } from './types';
+import { PhaseType, Protocol } from './types';
 
 // Upper limit, in seconds, for any single phase duration
 export const MAX_DURATION = 60;
@@ -43,14 +43,16 @@ export const PROTOCOLS: Protocol[] = [
   },
   {
     id: 'custom',
-    name: 'Custom Protocol',
-    description: 'User defined timings.',
+    name: 'Custom',
+    description: 'Set your own timing for each phase.',
     durations: { inhale: 5, holdIn: 0, exhale: 5, holdOut: 0 },
     resources: []
   }
 ];
 
-export const PHASE_LABELS = {
+export const PHASE_ORDER: readonly PhaseType[] = ['inhale', 'holdIn', 'exhale', 'holdOut'];
+
+export const PHASE_LABELS: Record<PhaseType, string> = {
   inhale: 'Inhale',
   holdIn: 'Hold',
   exhale: 'Exhale',
