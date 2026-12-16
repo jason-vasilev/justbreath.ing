@@ -17,9 +17,12 @@
     "Helvetica Neue", Arial, sans-serif;
 
   --color-primary: #7e22ce;
-  --color-primary-hover: #6b1fb0;
-  --color-primary-active: #5b1a96;
   --color-on-primary: #ffffff;
+  /* Filled buttons. Apart from primary, so white text keeps 4.5:1 in the
+     dark theme, where primary itself is too light for it. */
+  --color-primary-fill: #7e22ce;
+  --color-primary-fill-hover: #6b1fb0;
+  --color-primary-fill-active: #5b1a96;
   --color-primary-container: #eed6ff;
   --color-on-primary-container: #2a0a52;
   --color-surface: #fbf7fe;
@@ -95,9 +98,10 @@
   color-scheme: dark;
 
   --color-primary: #b14bf4;
-  --color-primary-hover: #bb62f6;
-  --color-primary-active: #c578f7;
   --color-on-primary: #ffffff;
+  --color-primary-fill: #8a2be2;
+  --color-primary-fill-hover: #9333ea;
+  --color-primary-fill-active: #9a3eec;
   --color-primary-container: #4b148a;
   --color-on-primary-container: #eed6ff;
   --color-surface: #141218;
@@ -181,16 +185,16 @@
   }
 
   .btn-filled {
-    background: var(--color-primary);
+    background: var(--color-primary-fill);
     color: var(--color-on-primary);
   }
 
   .btn-filled:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-primary-fill-hover);
   }
 
   .btn-filled:active {
-    background: var(--color-primary-active);
+    background: var(--color-primary-fill-active);
   }
 
   .btn-outlined {

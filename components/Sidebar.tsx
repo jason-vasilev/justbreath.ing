@@ -357,7 +357,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Actions */}
-      <div className="px-5 lg:px-8 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-outline-subtle shrink-0">
+      <div className="px-5 lg:px-8 py-4 border-t border-outline-subtle shrink-0">
         <div className="w-full max-w-2xl mx-auto flex gap-2">
           <button
             type="button"
@@ -374,8 +374,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onReset}
-            disabled={status === "idle"}
-            className="btn btn-outlined disabled:opacity-40 disabled:pointer-events-none"
+            className="btn btn-outlined"
           >
             <RotateCcw size={18} aria-hidden="true" />
             Reset

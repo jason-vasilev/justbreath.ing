@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>justbreath.ing · Guided breathing timer</title>
     <meta
       name="description"
@@ -24,6 +24,11 @@
             : !!window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // Browser toolbar color; App.tsx keeps it current after this
+        if (dark)
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", "#141218");
       })();
     </script>
   </head>

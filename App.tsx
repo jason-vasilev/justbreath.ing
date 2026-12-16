@@ -218,7 +218,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat) return;
       if (e.ctrlKey || e.metaKey || e.altKey || isMobileDrawerOpen) return;
-      if (e.target instanceof Element && e.target.closest(SPACE_TARGETS)) return;
+      if (e.target instanceof Element && e.target.closest(SPACE_TARGETS))
+        return;
       e.preventDefault();
       toggle();
     };
@@ -366,21 +367,26 @@ export default function App() {
           className="absolute inset-0 -z-10 pointer-events-none motion-safe:animate-drift bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_14%,transparent),transparent)]"
         />
 
-        <div className="transform scale-75 md:scale-90 lg:scale-100 xl:scale-110 transition-transform duration-500 motion-safe:animate-fade-scale">
-          <BreathCircle
-            phase={phase}
-            phaseKey={phaseKey}
-            phaseDurationMs={phaseDurationMs}
-            status={status}
-            getPhaseElapsedMs={getPhaseElapsedMs}
-            seconds={secondsRemaining}
-            isActive={isActive}
-            onClick={toggle}
-          />
+        {/* The circle takes the free space, so the strip below never covers it */}
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+          <div className="transform scale-75 md:scale-90 lg:scale-100 xl:scale-110 transition-transform duration-500 motion-safe:animate-fade-scale">
+            <BreathCircle
+              phase={phase}
+              phaseKey={phaseKey}
+              phaseDurationMs={phaseDurationMs}
+              status={status}
+              getPhaseElapsedMs={getPhaseElapsedMs}
+              seconds={secondsRemaining}
+              isActive={isActive}
+              onClick={toggle}
+            />
+          </div>
         </div>
 
-        {/* Session strip: the phases of this protocol, with the current one lit */}
-        <div className="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3">
+        {/* Session strip: the phases of this protocol, with the current one lit.
+            Hidden on very short screens (phone in landscape), where the
+            circle needs all the room. */}
+        <div className="shrink-0 flex flex-col items-center gap-3 pointer-events-none [@media(max-height:560px)]:hidden">
           <ol
             aria-label={`${currentProtocol.name} phases`}
             className="flex flex-wrap justify-center gap-1.5"
