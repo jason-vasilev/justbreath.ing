@@ -13,7 +13,12 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Protocol } from "../types";
-import { PROTOCOLS, MAX_DURATION, PHASE_ORDER, PHASE_LABELS } from "../constants";
+import {
+  PROTOCOLS,
+  MAX_DURATION,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from "../constants";
 import { TimerStatus } from "../hooks/useBreathTimer";
 
 type Phase = (typeof PHASE_ORDER)[number];
@@ -131,9 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [drafts, setDrafts] = useState<Partial<Record<Phase, string>>>({});
 
   const othersAreZero = (phase: Phase) =>
-    PHASE_ORDER.every(
-      (k) => k === phase || currentProtocol.durations[k] === 0,
-    );
+    PHASE_ORDER.every((k) => k === phase || currentProtocol.durations[k] === 0);
   const zeroPhase = isCustom
     ? PHASE_ORDER.find(
         (k) =>
@@ -243,7 +246,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Timing: editable only for the custom protocol */}
           {isCustom && (
-            <section className="motion-safe:animate-rise" aria-labelledby={`${id}-timing`}>
+            <section
+              className="motion-safe:animate-rise"
+              aria-labelledby={`${id}-timing`}
+            >
               <h2 id={`${id}-timing`} className={`${sectionTitle} mb-3`}>
                 Your timing, in seconds
               </h2>
@@ -305,7 +311,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
               <Switch
                 label="Loop"
-                hint="Repeat until you stop"
+                hint="Repeats until you stop"
                 icon={<Repeat size={20} aria-hidden="true" />}
                 checked={isLooping}
                 onChange={setIsLooping}
@@ -371,11 +377,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             {isRunning ? "Pause" : status === "paused" ? "Resume" : "Start"}
           </button>
-          <button
-            type="button"
-            onClick={onReset}
-            className="btn btn-outlined"
-          >
+          <button type="button" onClick={onReset} className="btn btn-outlined">
             <RotateCcw size={18} aria-hidden="true" />
             Reset
           </button>
