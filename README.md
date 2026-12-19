@@ -3,7 +3,7 @@
 Your guide into the world of breathwork.
 
 A breathing-exercise app built with React, TypeScript and Vite. Pick a protocol
-(Box Breathing, 4-7-8 Relaxation, Coherent Breathing, Power Breathing) or set up
+(Box Breathing, Relaxation (4-7-8), Coherent Breathing, Power Breathing) or set up
 your own timings, then follow the animated circle through each phase.
 
 Features:
@@ -46,6 +46,11 @@ types.ts              Shared types
 Pushing to `main` builds the app and publishes `dist/` to GitHub Pages
 (`.github/workflows/deploy.yml`). The repository's Pages source must be set to
 "GitHub Actions".
+
+## Sound credits
+
+- Voice cues ("inhale", "exhale", "hold") by Tim Kahn (timkahn) on [Freesound](https://freesound.org/people/timkahn/): sounds 106888, 106887 and 80917. They are trimmed and sped up for this app. The settings panel shows a credit, as CC BY asks. TODO: confirm each sound's licence on Freesound and adjust that credit if it differs.
+- Tick sounds from [Interface Sounds](https://kenney.nl/assets/interface-sounds) by Kenney, licensed CC0.
 
 ## License
 
