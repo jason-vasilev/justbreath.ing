@@ -3,6 +3,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Sidebar, Logo } from "./components/Sidebar";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
+import { DEFAULT_TICK, TickSound } from "./hooks/sounds";
 import { Protocol } from "./types";
 import {
   PROTOCOLS,
@@ -97,6 +98,8 @@ export default function App() {
   const [enableSound, setEnableSound] = useState(() =>
     typeof saved.enableSound === "boolean" ? saved.enableSound : false,
   );
+  // TEMPORARY: which tick sound to use, while comparing them
+  const [tickSound, setTickSound] = useState<TickSound>(DEFAULT_TICK);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => !!window.matchMedia && window.matchMedia(DESKTOP_QUERY).matches,
@@ -211,6 +214,7 @@ export default function App() {
     durations: currentProtocol.durations,
     isLooping,
     enableSound,
+    tickSound,
   });
 
   // Space starts and pauses, unless a control that uses Space has focus
@@ -479,6 +483,8 @@ export default function App() {
           setIsLooping={setIsLooping}
           enableSound={enableSound}
           setEnableSound={setEnableSound}
+          tickSound={tickSound}
+          setTickSound={setTickSound}
           darkMode={darkMode}
           toggleDarkMode={() => setDarkMode((d) => !d)}
           onCloseMobile={() => setSidebarOpen(false)}

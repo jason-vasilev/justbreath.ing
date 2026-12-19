@@ -13,8 +13,14 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Protocol } from "../types";
-import { PROTOCOLS, MAX_DURATION, PHASE_ORDER, PHASE_LABELS } from "../constants";
+import {
+  PROTOCOLS,
+  MAX_DURATION,
+  PHASE_ORDER,
+  PHASE_LABELS,
+} from "../constants";
 import { TimerStatus } from "../hooks/useBreathTimer";
+import { TICK_SOUNDS, TickSound, previewSound, tickUrl } from "../hooks/sounds";
 
 type Phase = (typeof PHASE_ORDER)[number];
 
@@ -31,6 +37,8 @@ interface SidebarProps {
   setIsLooping: (v: boolean) => void;
   enableSound: boolean;
   setEnableSound: (v: boolean) => void;
+  tickSound: TickSound;
+  setTickSound: (v: TickSound) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
   onCloseMobile: () => void;
@@ -118,6 +126,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsLooping,
   enableSound,
   setEnableSound,
+  tickSound,
+  setTickSound,
   darkMode,
   toggleDarkMode,
   onCloseMobile,
@@ -131,9 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [drafts, setDrafts] = useState<Partial<Record<Phase, string>>>({});
 
   const othersAreZero = (phase: Phase) =>
-    PHASE_ORDER.every(
-      (k) => k === phase || currentProtocol.durations[k] === 0,
-    );
+    PHASE_ORDER.every((k) => k === phase || currentProtocol.durations[k] === 0);
   const zeroPhase = isCustom
     ? PHASE_ORDER.find(
         (k) =>
@@ -243,7 +251,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Timing: editable only for the custom protocol */}
           {isCustom && (
-            <section className="motion-safe:animate-rise" aria-labelledby={`${id}-timing`}>
+            <section
+              className="motion-safe:animate-rise"
+              aria-labelledby={`${id}-timing`}
+            >
               <h2 id={`${id}-timing`} className={`${sectionTitle} mb-3`}>
                 Your timing, in seconds
               </h2>
@@ -305,7 +316,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
               <Switch
                 label="Loop"
-                hint="Repeat until you stop"
+                hint="Repeats until you stop"
                 icon={<Repeat size={20} aria-hidden="true" />}
                 checked={isLooping}
                 onChange={setIsLooping}
@@ -317,6 +328,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 checked={enableSound}
                 onChange={setEnableSound}
               />
+              {/* TEMPORARY: compare tick sounds. Remove once one is chosen. */}
+              {enableSound && (
+                <label className="flex items-center gap-3 px-4 py-3">
+                  {/* Lines the text up with the switch rows, which have an icon */}
+                  <span className="w-5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 font-medium">Tick sound</span>
+                  <select
+                    value={tickSound}
+                    onChange={(e) => {
+                      const next = e.target.value as TickSound;
+                      setTickSound(next);
+                      previewSound(tickUrl(next), 0.6);
+                    }}
+                    className="rounded-lg border border-outline bg-surface-low px-3 py-2 text-on-surface"
+                  >
+                    {TICK_SOUNDS.map((t) => (
+                      <option key={t} value={t}>
+                        {t.replace("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </section>
 
@@ -329,23 +363,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <BookOpen size={14} aria-hidden="true" /> Read more
               </h2>
-              <ul className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
+              <ul className="space-y-1">
                 {currentProtocol.resources.map((r) => (
                   <li key={r.url}>
                     <a
                       href={r.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-[0.95rem] hover:bg-on-surface/5 transition-colors -outline-offset-2"
+                      className="group inline-block py-1 text-[0.95rem] text-primary"
                     >
-                      <span className="min-w-0">
+                      <span className="underline decoration-1 underline-offset-4 group-hover:decoration-2">
                         {r.title}
-                        <span className="sr-only"> (opens in a new tab)</span>
                       </span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                      {/* The no-break space keeps the icon with the last word */}
+                      {"\u00a0"}
                       <ArrowUpRight
-                        size={18}
+                        size={16}
                         aria-hidden="true"
-                        className="shrink-0 text-on-surface-dim"
+                        className="inline align-[-0.15em]"
                       />
                     </a>
                   </li>
@@ -353,6 +389,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </ul>
             </section>
           )}
+
+          {/* Required by the voice recordings' licence (CC BY) */}
+          <p className="text-sm text-on-surface-dim">
+            Voice by{" "}
+            <a
+              href="https://freesound.org/people/timkahn/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2"
+            >
+              Tim Kahn
+              <span className="sr-only"> on Freesound (opens in a new tab)</span>
+            </a>
+            , CC BY, shortened.
+          </p>
         </div>
       </div>
 
@@ -371,11 +422,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             {isRunning ? "Pause" : status === "paused" ? "Resume" : "Start"}
           </button>
-          <button
-            type="button"
-            onClick={onReset}
-            className="btn btn-outlined"
-          >
+          <button type="button" onClick={onReset} className="btn btn-outlined">
             <RotateCcw size={18} aria-hidden="true" />
             Reset
           </button>
