@@ -3,11 +3,11 @@ import { SlidersHorizontal } from "lucide-react";
 import { Sidebar, Logo } from "./components/Sidebar";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
-import { DEFAULT_TICK, TickSound } from "./hooks/sounds";
+import { DEFAULT_TICK, TickSound, isTickSound } from "./hooks/sounds";
 import { Protocol } from "./types";
 import {
   PROTOCOLS,
-  MAX_DURATION,
+  clampDuration,
   PHASE_ORDER,
   PHASE_LABELS,
 } from "./constants";
@@ -40,24 +40,18 @@ const SPACE_TARGETS =
 
 type Durations = Protocol["durations"];
 
-// Accepts only an object with all four phases, each a finite number from 0 to
-// MAX_DURATION, and at least one phase above 0.
+// Accepts only an object with all four phases, each a finite number. Values
+// out of range, such as from an older version, are fitted into it.
 const parseDurations = (value: unknown): Durations | null => {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
   const durations = {} as Durations;
   for (const key of PHASE_KEYS) {
     const v = raw[key];
-    if (
-      typeof v !== "number" ||
-      !Number.isFinite(v) ||
-      v < 0 ||
-      v > MAX_DURATION
-    )
-      return null;
-    durations[key] = v;
+    if (typeof v !== "number" || !Number.isFinite(v)) return null;
+    durations[key] = clampDuration(key, v);
   }
-  return PHASE_KEYS.some((key) => durations[key] > 0) ? durations : null;
+  return durations;
 };
 
 // Read saved settings synchronously so the first render already uses them.
@@ -101,8 +95,9 @@ export default function App() {
   const [enableVibration, setEnableVibration] = useState(() =>
     typeof saved.enableVibration === "boolean" ? saved.enableVibration : false,
   );
-  // TEMPORARY: which tick sound to use, while comparing them
-  const [tickSound, setTickSound] = useState<TickSound>(DEFAULT_TICK);
+  const [tickSound, setTickSound] = useState<TickSound>(() =>
+    isTickSound(saved.tickSound) ? saved.tickSound : DEFAULT_TICK,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => !!window.matchMedia && window.matchMedia(DESKTOP_QUERY).matches,
@@ -143,6 +138,7 @@ export default function App() {
           isLooping,
           enableSound,
           enableVibration,
+          tickSound,
           darkMode,
           leftPanelWidth,
         }),
@@ -161,6 +157,7 @@ export default function App() {
     customDurations,
     isLooping,
     enableSound,
+    tickSound,
     enableVibration,
     darkMode,
     leftPanelWidth,

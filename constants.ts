@@ -2,6 +2,20 @@ import { PhaseType, Protocol } from "./types";
 
 // Upper limit, in seconds, for any single phase duration
 export const MAX_DURATION = 60;
+// Shortest phase, in seconds, for the custom protocol. A hold may also be 0,
+// which skips it.
+export const MIN_DURATION = 1;
+
+const isHold = (phase: PhaseType) => phase === "holdIn" || phase === "holdOut";
+
+/** Lowest value a custom phase accepts: 0 for a hold, else MIN_DURATION. */
+export const minDuration = (phase: PhaseType) => (isHold(phase) ? 0 : MIN_DURATION);
+
+/** Fit a custom phase duration into the allowed range. */
+export const clampDuration = (phase: PhaseType, value: number) => {
+  if (isHold(phase) && value <= 0) return 0;
+  return Math.min(MAX_DURATION, Math.max(MIN_DURATION, value));
+};
 
 export const PROTOCOLS: Protocol[] = [
   {

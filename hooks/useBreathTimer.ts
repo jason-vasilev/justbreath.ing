@@ -8,7 +8,7 @@ interface UseBreathTimerProps {
   isLooping: boolean;
   enableSound?: boolean;
   enableVibration?: boolean;
-  // TEMPORARY: set by the tick picker; drop with it and use one fixed tick
+  // The tick sound chosen in the settings
   tickSound?: TickSound;
 }
 

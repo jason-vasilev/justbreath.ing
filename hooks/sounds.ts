@@ -11,23 +11,19 @@ export const VOICE_URLS: Record<PhaseType, string> = {
   holdOut: `${BASE}voice/hold.wav`,
 };
 
-// TEMPORARY: tick sounds to compare in the settings. Keep the one you like,
-// delete the rest from public/sounds/ticks/, and remove the picker.
+// Tick sounds the user can pick from in the settings
 export const TICK_SOUNDS = [
-  'tick_001',
-  'tick_002',
-  'tick_004',
-  'select_007',
-  'pluck_001',
-  'pluck_002',
-  'drop_002',
-  'drop_003',
-  'bong_001',
-  'glitch_001',
-  'glitch_002',
+  { id: 'tick-1', label: 'Tick 1' },
+  { id: 'tick-2', label: 'Tick 2' },
+  { id: 'tick-3', label: 'Tick 3' },
+  { id: 'select', label: 'Select' },
+  { id: 'pluck', label: 'Pluck' },
+  { id: 'drop', label: 'Drop' },
 ] as const;
-export type TickSound = (typeof TICK_SOUNDS)[number];
-export const DEFAULT_TICK: TickSound = 'tick_002';
+export type TickSound = (typeof TICK_SOUNDS)[number]['id'];
+export const isTickSound = (v: unknown): v is TickSound =>
+  TICK_SOUNDS.some((t) => t.id === v);
+export const DEFAULT_TICK: TickSound = 'tick-2';
 export const tickUrl = (name: TickSound) => `${BASE}ticks/${name}.wav`;
 
 type AudioContextCtor = typeof AudioContext;

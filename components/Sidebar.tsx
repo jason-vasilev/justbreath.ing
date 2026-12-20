@@ -10,7 +10,6 @@ import {
   Sun,
   BookOpen,
   X,
-  CircleAlert,
   ArrowUpRight,
 } from "lucide-react";
 import { Protocol } from "../types";
@@ -19,6 +18,8 @@ import {
   MAX_DURATION,
   PHASE_ORDER,
   PHASE_LABELS,
+  clampDuration,
+  minDuration,
 } from "../constants";
 import {
   CAN_VIBRATE,
@@ -61,13 +62,6 @@ export const Logo = () => (
     </span>
   </h1>
 );
-
-// Voice recordings on Freesound, credited at the bottom of the settings
-const VOICE_CREDITS = [
-  { title: "inhale", url: "https://freesound.org/people/tim.kahn/sounds/106888/" },
-  { title: "exhale", url: "https://freesound.org/people/tim.kahn/sounds/106887/" },
-  { title: "hold me down", url: "https://freesound.org/people/tim.kahn/sounds/80917/" },
-];
 
 const creditLink = {
   target: "_blank",
@@ -157,36 +151,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isCustom = currentProtocol.id === "custom";
   const isRunning = status === "running";
   const id = useId();
-  const timingErrorId = `${id}-timing-error`;
   // Text typed into a duration field, kept until blur so it can be empty or
   // rejected without the field jumping back
   const [drafts, setDrafts] = useState<Partial<Record<Phase, string>>>({});
 
-  const othersAreZero = (phase: Phase) =>
-    PHASE_ORDER.every((k) => k === phase || currentProtocol.durations[k] === 0);
-  const zeroPhase = isCustom
-    ? PHASE_ORDER.find(
-        (k) =>
-          drafts[k] !== undefined &&
-          drafts[k] !== "" &&
-          Number(drafts[k]) === 0 &&
-          othersAreZero(k),
-      )
-    : undefined;
 
-  // Commit finite values clamped to 0-MAX_DURATION; skip empty, NaN and all-zero
+  // Commit finite values fitted into the allowed range; skip empty and NaN
   const handleDurationInput = (phase: Phase, raw: string) => {
     const value = raw.trim() === "" ? NaN : Number(raw);
     if (!Number.isFinite(value)) {
       setDrafts((d) => ({ ...d, [phase]: raw }));
       return;
     }
-    const clamped = Math.min(MAX_DURATION, Math.max(0, value));
+    const clamped = clampDuration(phase, value);
     setDrafts((d) => ({
       ...d,
       [phase]: clamped === value ? raw : String(clamped),
     }));
-    if (clamped === 0 && othersAreZero(phase)) return;
     onDurationChange(phase, clamped);
   };
 
@@ -284,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {PHASE_ORDER.map((phase) => (
                   <div
                     key={phase}
-                    className="px-3 pt-2 pb-1.5 rounded-xl border border-outline-subtle bg-surface-low transition-colors focus-within:border-primary has-aria-invalid:border-error"
+                    className="px-3 pt-2 pb-1.5 rounded-xl border border-outline-subtle bg-surface-low transition-colors focus-within:border-primary"
                   >
                     <label
                       htmlFor={`${id}-${phase}`}
@@ -296,7 +277,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       id={`${id}-${phase}`}
                       type="number"
                       inputMode="decimal"
-                      min="0"
+                      min={minDuration(phase)}
                       max={MAX_DURATION}
                       step="0.5"
                       value={drafts[phase] ?? currentProtocol.durations[phase]}
@@ -304,29 +285,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         handleDurationInput(phase, e.target.value)
                       }
                       onBlur={() => clearDraft(phase)}
-                      aria-invalid={zeroPhase === phase || undefined}
-                      aria-describedby={
-                        zeroPhase === phase ? timingErrorId : undefined
-                      }
                       className="w-full bg-transparent text-2xl font-medium tabular-nums outline-hidden"
                     />
                   </div>
                 ))}
               </div>
-              {zeroPhase && (
-                <p
-                  id={timingErrorId}
-                  role="alert"
-                  className="mt-3 flex items-start gap-2 text-sm font-medium text-error"
-                >
-                  <CircleAlert
-                    size={18}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                  At least one phase must be longer than 0 seconds.
-                </p>
-              )}
             </section>
           )}
 
@@ -350,7 +313,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 checked={enableSound}
                 onChange={setEnableSound}
               />
-              {/* TEMPORARY: compare tick sounds. Remove once one is chosen. */}
               {enableSound && (
                 <label className="flex items-center gap-3 px-4 py-3">
                   {/* Lines the text up with the switch rows, which have an icon */}
@@ -366,8 +328,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className="rounded-lg border border-outline bg-surface-low px-3 py-2 text-on-surface"
                   >
                     {TICK_SOUNDS.map((t) => (
-                      <option key={t} value={t}>
-                        {t.replace("_", " ")}
+                      <option key={t.id} value={t.id}>
+                        {t.label}
                       </option>
                     ))}
                   </select>
@@ -425,27 +387,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </section>
           )}
 
-          {/* Attribution the voice recordings' licence (CC BY 4.0) asks
-              for: author, links to the sounds and licence, and our edits */}
+          {/* The tick sounds are CC0, so no credit is required, but it is
+              due */}
           <p className="text-sm text-on-surface-dim">
-            Voice:{" "}
-            {VOICE_CREDITS.map((c, i) => (
-              <React.Fragment key={c.url}>
-                {i > 0 && ", "}
-                <a href={c.url} {...creditLink}>
-                  {c.title}
-                </a>
-              </React.Fragment>
-            ))}{" "}
+            Tick sounds:{" "}
+            <a href="https://kenney.nl/assets/interface-sounds" {...creditLink}>
+              Interface Sounds
+            </a>{" "}
             by{" "}
-            <a href="https://freesound.org/people/tim.kahn/" {...creditLink}>
-              tim.kahn
+            <a href="https://kenney.nl" {...creditLink}>
+              Kenney
             </a>
             , licensed{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" {...creditLink}>
-              CC BY 4.0
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              {...creditLink}
+            >
+              CC0
             </a>
-            . Shortened and sped up.
+            .
           </p>
         </div>
       </div>
