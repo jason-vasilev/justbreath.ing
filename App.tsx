@@ -22,7 +22,16 @@ const MAIN_ID = "breath-main";
 const MIN_LEFT_W = 20;
 const MAX_LEFT_W = 80;
 const LEFT_W_STEP = 2;
-const clampLeftW = (w: number) => Math.min(MAX_LEFT_W, Math.max(MIN_LEFT_W, w));
+// The settings panel never gets narrower than this on desktop, so its
+// cards and switches keep their text on one line. Keep in step with the
+// md:w-[min(...)] class on <main>.
+const SIDEBAR_MIN_REM = 24;
+// Widest the left panel can be in this window, in percent
+const maxLeftW = () => {
+  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return Math.min(MAX_LEFT_W, 100 - ((SIDEBAR_MIN_REM * remPx) / window.innerWidth) * 100);
+};
+const clampLeftW = (w: number) => Math.min(maxLeftW(), Math.max(MIN_LEFT_W, w));
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 const CUSTOM_PROTOCOL = PROTOCOLS.find((p) => p.id === "custom")!;
@@ -313,7 +322,7 @@ export default function App() {
         next = MIN_LEFT_W;
         break;
       case "End":
-        next = MAX_LEFT_W;
+        next = maxLeftW();
         break;
       default:
         return;
@@ -365,7 +374,7 @@ export default function App() {
         ref={mainRef}
         id={MAIN_ID}
         inert={isMobileDrawerOpen}
-        className="relative isolate flex flex-col items-center justify-center p-4 lg:p-10 flex-1 min-h-0 md:flex-none md:h-full w-full md:w-[var(--left-w)] order-2 md:order-1 overflow-hidden"
+        className="relative isolate flex flex-col items-center justify-center p-4 lg:p-10 flex-1 min-h-0 md:flex-none md:h-full w-full md:w-[min(var(--left-w),calc(100%-24rem))] order-2 md:order-1 overflow-hidden"
         style={{ "--left-w": `${leftPanelWidth}%` } as React.CSSProperties}
       >
         {/* Backdrop: a soft primary glow that drifts slowly */}
@@ -446,7 +455,7 @@ export default function App() {
         aria-controls={MAIN_ID}
         aria-valuenow={Math.round(leftPanelWidth)}
         aria-valuemin={MIN_LEFT_W}
-        aria-valuemax={MAX_LEFT_W}
+        aria-valuemax={Math.round(maxLeftW())}
         tabIndex={0}
         className="group relative hidden md:flex items-center justify-center w-px z-50 cursor-col-resize touch-none before:absolute before:inset-y-0 before:-inset-x-2.5 bg-outline-subtle hover:bg-primary active:bg-primary transition-colors order-1"
         onPointerDown={handlePointerDown}

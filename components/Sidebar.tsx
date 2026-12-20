@@ -214,17 +214,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Scrollable Content */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="px-5 lg:px-8 py-4 space-y-8 w-full max-w-2xl mx-auto">
+        <div className="@container px-5 lg:px-8 py-4 space-y-8 w-full max-w-2xl mx-auto">
           {/* Protocol Selection */}
           <fieldset {...rise(0)}>
             <legend className={`${sectionTitle} mb-3`}>Protocol</legend>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {/* Two columns only when the panel itself has room for them */}
+            <div className="grid grid-cols-1 @min-[34rem]:grid-cols-2 gap-2">
               {PROTOCOLS.map((p) => {
                 const selected = p.id === currentProtocol.id;
                 return (
                   <label
                     key={p.id}
-                    className={`relative flex items-center justify-between gap-3 min-h-14 px-4 py-2.5 rounded-xl border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
+                    className={`relative flex flex-wrap items-center justify-between gap-x-3 min-h-14 px-4 py-2.5 rounded-xl border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                       selected
                         ? "border-primary bg-primary-container text-on-primary-container"
                         : "border-outline-subtle bg-surface-low hover:bg-primary/8"
@@ -237,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       checked={selected}
                       onChange={() => onProtocolChange(p)}
                     />
-                    <span className="font-medium">{p.name}</span>
+                    <span className="font-medium whitespace-nowrap">{p.name}</span>
                     <span
                       className={`text-sm tabular-nums whitespace-nowrap ${selected ? "" : "text-on-surface-dim"}`}
                     >
@@ -261,7 +262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <h2 id={`${id}-timing`} className={`${sectionTitle} mb-3`}>
                 Your timing, in seconds
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 @min-[30rem]:grid-cols-4 gap-2">
                 {PHASE_ORDER.map((phase) => (
                   <div
                     key={phase}
