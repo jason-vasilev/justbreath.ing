@@ -98,6 +98,9 @@ export default function App() {
   const [enableSound, setEnableSound] = useState(() =>
     typeof saved.enableSound === "boolean" ? saved.enableSound : false,
   );
+  const [enableVibration, setEnableVibration] = useState(() =>
+    typeof saved.enableVibration === "boolean" ? saved.enableVibration : false,
+  );
   // TEMPORARY: which tick sound to use, while comparing them
   const [tickSound, setTickSound] = useState<TickSound>(DEFAULT_TICK);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -139,6 +142,7 @@ export default function App() {
           customDurations,
           isLooping,
           enableSound,
+          enableVibration,
           darkMode,
           leftPanelWidth,
         }),
@@ -157,6 +161,7 @@ export default function App() {
     customDurations,
     isLooping,
     enableSound,
+    enableVibration,
     darkMode,
     leftPanelWidth,
   ]);
@@ -214,6 +219,7 @@ export default function App() {
     durations: currentProtocol.durations,
     isLooping,
     enableSound,
+    enableVibration,
     tickSound,
   });
 
@@ -483,6 +489,8 @@ export default function App() {
           setIsLooping={setIsLooping}
           enableSound={enableSound}
           setEnableSound={setEnableSound}
+          enableVibration={enableVibration}
+          setEnableVibration={setEnableVibration}
           tickSound={tickSound}
           setTickSound={setTickSound}
           darkMode={darkMode}

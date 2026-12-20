@@ -5,6 +5,7 @@ import {
   RotateCcw,
   Repeat,
   Volume2,
+  Vibrate,
   Moon,
   Sun,
   BookOpen,
@@ -19,7 +20,11 @@ import {
   PHASE_ORDER,
   PHASE_LABELS,
 } from "../constants";
-import { TimerStatus } from "../hooks/useBreathTimer";
+import {
+  CAN_VIBRATE,
+  sampleVibration,
+  TimerStatus,
+} from "../hooks/useBreathTimer";
 import { TICK_SOUNDS, TickSound, previewSound, tickUrl } from "../hooks/sounds";
 
 type Phase = (typeof PHASE_ORDER)[number];
@@ -37,6 +42,8 @@ interface SidebarProps {
   setIsLooping: (v: boolean) => void;
   enableSound: boolean;
   setEnableSound: (v: boolean) => void;
+  enableVibration: boolean;
+  setEnableVibration: (v: boolean) => void;
   tickSound: TickSound;
   setTickSound: (v: TickSound) => void;
   darkMode: boolean;
@@ -54,6 +61,19 @@ export const Logo = () => (
     </span>
   </h1>
 );
+
+// Voice recordings on Freesound, credited at the bottom of the settings
+const VOICE_CREDITS = [
+  { title: "inhale", url: "https://freesound.org/people/tim.kahn/sounds/106888/" },
+  { title: "exhale", url: "https://freesound.org/people/tim.kahn/sounds/106887/" },
+  { title: "hold me down", url: "https://freesound.org/people/tim.kahn/sounds/80917/" },
+];
+
+const creditLink = {
+  target: "_blank",
+  rel: "noreferrer",
+  className: "underline underline-offset-2",
+} as const;
 
 // Entrance: each section fades up a little after the one before it.
 const rise = (step: number) =>
@@ -126,6 +146,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsLooping,
   enableSound,
   setEnableSound,
+  enableVibration,
+  setEnableVibration,
   tickSound,
   setTickSound,
   darkMode,
@@ -351,6 +373,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </select>
                 </label>
               )}
+              {/* Hidden where vibration can't work, such as on iPhones */}
+              {CAN_VIBRATE && (
+                <Switch
+                  label="Vibration"
+                  hint="Feel each phase and second"
+                  icon={<Vibrate size={20} aria-hidden="true" />}
+                  checked={enableVibration}
+                  onChange={(on) => {
+                    setEnableVibration(on);
+                    if (on) sampleVibration();
+                  }}
+                />
+              )}
             </div>
           </section>
 
@@ -390,19 +425,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </section>
           )}
 
-          {/* Required by the voice recordings' licence (CC BY) */}
+          {/* Attribution the voice recordings' licence (CC BY 4.0) asks
+              for: author, links to the sounds and licence, and our edits */}
           <p className="text-sm text-on-surface-dim">
-            Voice by{" "}
-            <a
-              href="https://freesound.org/people/timkahn/"
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2"
-            >
-              Tim Kahn
-              <span className="sr-only"> on Freesound (opens in a new tab)</span>
+            Voice:{" "}
+            {VOICE_CREDITS.map((c, i) => (
+              <React.Fragment key={c.url}>
+                {i > 0 && ", "}
+                <a href={c.url} {...creditLink}>
+                  {c.title}
+                </a>
+              </React.Fragment>
+            ))}{" "}
+            by{" "}
+            <a href="https://freesound.org/people/tim.kahn/" {...creditLink}>
+              tim.kahn
             </a>
-            , CC BY, shortened.
+            , licensed{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/" {...creditLink}>
+              CC BY 4.0
+            </a>
+            . Shortened and sped up.
           </p>
         </div>
       </div>

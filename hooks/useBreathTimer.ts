@@ -7,6 +7,7 @@ interface UseBreathTimerProps {
   durations: Protocol['durations'];
   isLooping: boolean;
   enableSound?: boolean;
+  enableVibration?: boolean;
   // TEMPORARY: set by the tick picker; drop with it and use one fixed tick
   tickSound?: TickSound;
 }
@@ -14,11 +15,32 @@ interface UseBreathTimerProps {
 // 'finished': a non-looping session completed; toggle() starts a fresh session.
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'finished';
 
+/**
+ * Whether this device can vibrate from a web page. Only Chrome-based browsers
+ * on Android can: Safari and every iPhone browser have no Vibration API, and
+ * desktop Chrome has the API but no motor, hence the touch-screen check.
+ */
+export const CAN_VIBRATE =
+  typeof navigator !== 'undefined' &&
+  typeof navigator.vibrate === 'function' &&
+  !!window.matchMedia &&
+  window.matchMedia('(pointer: coarse)').matches;
+
+// A firm pulse marks a new phase; a light tap marks each second
+const PHASE_PULSE_MS = 100;
+const SECOND_TAP_MS = 25;
+const vibrate = (ms: number) => {
+  if (CAN_VIBRATE) navigator.vibrate(ms);
+};
+
+/** One phase pulse, so turning the setting on shows what it feels like. */
+export const sampleVibration = () => vibrate(PHASE_PULSE_MS);
+
 const getNextPhase = (current: PhaseType): PhaseType =>
   PHASE_ORDER[(PHASE_ORDER.indexOf(current) + 1) % PHASE_ORDER.length];
 
 // Timing lives in refs; React state only changes on phase/second boundaries and start/pause/reset.
-export const useBreathTimer = ({ durations, isLooping, enableSound, tickSound = DEFAULT_TICK }: UseBreathTimerProps) => {
+export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibration, tickSound = DEFAULT_TICK }: UseBreathTimerProps) => {
   const [status, setStatus] = useState<TimerStatus>('idle');
   const [phase, setPhase] = useState<PhaseType>('inhale');
   const [secondsRemaining, setSecondsRemaining] = useState(durations.inhale);
@@ -42,11 +64,13 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, tickSound = 
   const durationsRef = useRef(durations);
   const isLoopingRef = useRef(isLooping);
   const enableSoundRef = useRef(enableSound);
+  const enableVibrationRef = useRef(enableVibration);
   const tickSoundRef = useRef(tickSound);
   useLayoutEffect(() => {
     durationsRef.current = durations;
     isLoopingRef.current = isLooping;
     enableSoundRef.current = enableSound;
+    enableVibrationRef.current = enableVibration;
     tickSoundRef.current = tickSound;
   });
 
@@ -67,8 +91,10 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, tickSound = 
   // Stop a cue that is still playing when the timer unmounts
   useEffect(() => stopVoice, [stopVoice]);
 
+  // Marks each second with a tick sound, a vibration, or both
   const playTick = useCallback(() => {
     if (enableSoundRef.current) playSound(tickUrl(tickSoundRef.current), 0.6);
+    if (enableVibrationRef.current) vibrate(SECOND_TAP_MS);
   }, []);
 
   const playVoice = useCallback((p: PhaseType) => {
@@ -103,6 +129,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, tickSound = 
     setSecondsRemaining(seconds);
     setPhaseKey(k => k + 1);
     playVoice(next);
+    if (enableVibrationRef.current) vibrate(PHASE_PULSE_MS);
   }, [getDurationMs, playVoice]);
 
   // Return the timer to the idle-looking start position with the given status.
