@@ -1,0 +1,343 @@
+"""Build the "Swell" logo: wordmark, animated wordmark and icon.
+
+The wordmark is "justbreathing" set in Nunito, each letter a little heavier
+towards the middle of the word: one breath across it. The dot of the "i"
+is a separate circle. In the static logo it sits on the baseline to the
+left of the "i", where it reads as the dot in justbreath.ing. In the
+animated logo it shakes, falls off the "i", rests on the baseline, then
+bounces back up onto the "i".
+
+Run:  python3 -m venv .venv && .venv/bin/pip install fonttools
+      .venv/bin/python scripts/build-logo.py
+
+Nunito (SIL Open Font License) is downloaded on first run into
+scripts/.cache/, which git ignores.
+"""
+
+import math
+import pathlib
+import urllib.request
+
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "public" / "logo-options"
+CACHE = pathlib.Path(__file__).resolve().parent / ".cache"
+FONT_URL = "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
+
+WORD = "justbreathing"
+# Lightest weight at the ends, heaviest in the middle. Keep the range small
+# so the swell is felt more than seen.
+W_MIN, W_MAX = 420, 610
+# Space each side of the dot when it rests on the baseline, in font units
+DOT_SIDE = 42
+# Room above the tallest letter for the dot's jump, in font units
+HEADROOM = 110
+PAD = 30
+
+
+def font_path():
+    CACHE.mkdir(exist_ok=True)
+    path = CACHE / "Nunito.ttf"
+    if not path.exists():
+        urllib.request.urlretrieve(FONT_URL, path)
+    return path
+
+
+VF = TTFont(font_path())
+_instances = {}
+
+
+def instance(weight):
+    weight = int(round(weight / 5) * 5)
+    if weight not in _instances:
+        _instances[weight] = instantiateVariableFont(VF, {"wght": weight}, inplace=False)
+    return _instances[weight]
+
+
+def glyph(font, ch):
+    return font.getBestCmap()[ord(ch)]
+
+
+def weight_at(k, n):
+    # Smooth rise and fall across the word
+    return W_MIN + (W_MAX - W_MIN) * math.sin(math.pi * (k + 0.5) / n) ** 2
+
+
+def dot_of_i(font):
+    """Centre and radius of the dot of 'i', from its highest contour."""
+    rec = RecordingPen()
+    font.getGlyphSet()[glyph(font, "i")].draw(rec)
+    contours, cur = [], []
+    for op, args in rec.value:
+        cur.append((op, args))
+        if op in ("closePath", "endPath"):
+            contours.append(cur)
+            cur = []
+    best = None
+    for c in contours:
+        pts = [p for _, args in c for p in args]
+        ys = [p[1] for p in pts]
+        if best is None or min(ys) > min(p[1] for p in best):
+            best = pts
+    xs = [p[0] for p in best]
+    ys = [p[1] for p in best]
+    return ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2,
+            ((max(xs) - min(xs)) + (max(ys) - min(ys))) / 4)
+
+
+def layout():
+    """Glyph paths in font units (y up), and the dot's two positions."""
+    n = len(WORD)
+    x = 0.0
+    parts = []
+    top, bottom = 0, 0
+    dot = None
+    for k, ch in enumerate(WORD):
+        font = instance(weight_at(k, n))
+        gs = font.getGlyphSet()
+        if ch == "i":
+            # Make room for the dot to rest on the baseline, like a full
+            # stop: DOT_SIDE of clear space each side of it, counting the
+            # side bearings of the letters around it
+            cx, cy, r = dot_of_i(font)
+            prev_name, prev_font, prev_x = parts[-1]
+            pb = BoundsPen(prev_font.getGlyphSet())
+            prev_font.getGlyphSet()[prev_name].draw(pb)
+            ink_end = prev_x + pb.bounds[2]
+            lsb = font["hmtx"]["dotlessi"][1]
+            rest = (ink_end + DOT_SIDE + r, r - 3)  # on the baseline overshoot
+            x = ink_end + 2 * (DOT_SIDE + r) - lsb
+            on_i = (x + cx, cy)
+            dot = {"r": r, "rest": rest, "on_i": on_i}
+            name = "dotlessi"
+        else:
+            name = glyph(font, ch)
+        b = BoundsPen(gs)
+        gs[name].draw(b)
+        top, bottom = max(top, b.bounds[3]), min(bottom, b.bounds[1])
+        parts.append((name, font, x))
+        x += font["hmtx"][name][0]
+    return parts, x, top, bottom, dot
+
+
+def svg_paths(parts, y0):
+    d = []
+    for name, font, x in parts:
+        pen = SVGPathPen(font.getGlyphSet(), ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+        font.getGlyphSet()[name].draw(TransformPen(pen, (1, 0, 0, -1, x, y0)))
+        d.append(pen.getCommands())
+    return " ".join(d)
+
+
+# ---- Dot animation -------------------------------------------------------
+
+G = 5200  # gravity, font units per second squared
+
+
+def flight(p0, p1, apex, ease=None):
+    """Ballistic arc from p0 to p1 rising `apex` above the higher end.
+    ease "out" moves sideways early (to leave the top of the i before
+    dropping), "in" moves sideways late (to rise before crossing onto it).
+    Returns (duration, position(t), vertical speed(t))."""
+    (x0, y0), (x1, y1) = p0, p1
+    peak = max(y0, y1) + apex
+    vy = math.sqrt(2 * G * (peak - y0))
+    t = (vy + math.sqrt(2 * G * (peak - y1))) / G
+    def frac(s):
+        u = s / t
+        if ease == "out":
+            return 1 - (1 - u) ** 3
+        if ease == "in":
+            return u ** 3
+        return u
+
+    return t, (lambda s: (x0 + (x1 - x0) * frac(s), y0 + vy * s - G * s * s / 2)), (lambda s: vy - G * s)
+
+
+class Timeline:
+    def __init__(self, dot):
+        self.dot = dot
+        self.t = 0.0
+        self.frames = []  # (time, x, y, sx, sy) in font units
+        self.pos = dot["on_i"]
+        self.add(self.pos)
+
+    def add(self, p, sx=1.0, sy=1.0):
+        self.frames.append((self.t, p[0], p[1], sx, sy))
+
+    def wait(self, secs):
+        self.t += secs
+        self.add(self.pos)
+
+    def squash(self, amount, secs=0.16):
+        # Flatten on impact, then spring back
+        start = self.t
+        for frac, k in ((0.35, 1), (0.7, -0.35), (1, 0)):
+            self.t = start + secs * frac
+            sy = 1 - amount * k
+            self.add(self.pos, 1 / sy, sy)
+
+    def fly(self, to, apex, land=0.22, ease=None):
+        dur, at, vy = flight(self.pos, to, apex, ease)
+        vmax = abs(vy(0)) or 1
+        steps = max(4, int(dur * 40))
+        start = self.t
+        for i in range(1, steps + 1):
+            s = dur * i / steps
+            self.t = start + s
+            # Stretch a little along the motion while fast
+            sy = 1 + 0.12 * min(1, abs(vy(s)) / vmax)
+            self.add(at(s), 1 / sy, sy)
+        self.pos = to
+        self.add(to)
+        if land:
+            self.squash(land)
+
+    def shake(self, secs=0.7, amp=9, hz=11):
+        start = self.t
+        steps = int(secs * 40)
+        x, y = self.pos
+        for i in range(1, steps + 1):
+            s = secs * i / steps
+            self.t = start + s
+            fade = math.sin(math.pi * s / secs)
+            self.add((x + amp * fade * math.sin(2 * math.pi * hz * s), y))
+
+    def fall(self, apex=35, bounces=(60, 18)):
+        rx, ry = self.dot["rest"]
+        drift = 14 * len(bounces)
+        self.fly((rx + drift, ry), apex, land=0.3, ease="out")
+        for i, h in enumerate(bounces):
+            self.fly((rx + drift * (len(bounces) - i - 1) / len(bounces), ry), h, land=0.18 * h / bounces[0])
+
+    def hop(self, h):
+        self.squash(0.18, 0.2)  # crouch before jumping
+        self.fly(self.pos, h, land=0.15)
+
+    def jump_up(self, apex=70):
+        self.squash(0.25, 0.24)
+        self.fly(self.dot["on_i"], apex, land=0.2, ease="in")
+
+    def keyframes(self, y0):
+        total = self.t
+        rx, ry = self.dot["rest"]
+        lines, last = [], None
+        for t, x, y, sx, sy in self.frames:
+            pct = f"{100 * t / total:.3f}".rstrip("0").rstrip(".")
+            tr = f"translate({x - rx:.1f}px,{-(y - ry):.1f}px)"
+            if abs(sx - 1) > 0.005 or abs(sy - 1) > 0.005:
+                tr += f" scale({sx:.3f},{sy:.3f})"
+            if pct == last:
+                continue
+            last = pct
+            lines.append(f"{pct}%{{transform:{tr}}}")
+        return total, "".join(lines)
+
+
+def build_animation(dot):
+    tl = Timeline(dot)
+    # Two slightly different rounds in one loop, so it does not feel
+    # mechanical. Long rests in both states.
+    tl.wait(4)
+    tl.shake()
+    tl.fall()
+    tl.wait(7)
+    tl.hop(40)
+    tl.wait(0.35)
+    tl.hop(85)
+    tl.jump_up()
+    tl.wait(7)
+    tl.shake(0.5, 7, 13)
+    tl.wait(0.4)
+    tl.shake(0.8)
+    tl.fall(apex=50, bounces=(75, 25, 8))
+    tl.wait(9)
+    tl.hop(60)
+    tl.wait(1.1)
+    tl.jump_up(apex=95)
+    tl.wait(3)
+    return tl
+
+
+def wordmark(animated):
+    parts, width, top, bottom, dot = layout()
+    y0 = top + HEADROOM  # baseline, in SVG units from the top
+    h = y0 - bottom + PAD
+    vb = f"{-PAD} 0 {width + 2 * PAD:.0f} {h:.0f}"
+    rx, ry = dot["rest"]
+    cls = ' class="dot"' if animated else ""
+    circle = f'<circle{cls} cx="{rx:.1f}" cy="{y0 - ry:.1f}" r="{dot["r"]:.1f}"/>'
+    style = ""
+    if animated:
+        total, frames = build_animation(dot).keyframes(y0)
+        style = (
+            "<style>.dot{transform-box:fill-box;transform-origin:50% 100%;"
+            f"animation:drop {total:.2f}s linear infinite}}"
+            f"@keyframes drop{{{frames}}}"
+            "@media (prefers-reduced-motion:reduce){.dot{animation:none}}</style>"
+        )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" '
+        f'aria-label="justbreath.ing" fill="currentColor">{style}'
+        f'<path d="{svg_paths(parts, y0)}"/>{circle}</svg>'
+    )
+
+
+def icon(fill):
+    # Five bars, tallest in the middle, with equal gaps between them
+    widths = [2, 4, 7, 4, 2]
+    heights = [16, 26, 38, 26, 16]
+    gap = 4.5
+    x = (64 - sum(widths) - gap * (len(widths) - 1)) / 2
+    bars = []
+    for w, hgt in zip(widths, heights):
+        bars.append(f'<rect x="{x:g}" y="{(64 - hgt) / 2:g}" width="{w}" height="{hgt}" rx="{w / 2:g}" fill="#fff"/>')
+        x += w + gap
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" '
+        f'aria-label="justbreath.ing icon"><rect width="64" height="64" rx="15" fill="{fill}"/>'
+        + "".join(bars) + "</svg>"
+    )
+
+
+def write_page_section(fill):
+    """Replace section A of the logo options page with the current logo."""
+    page = OUT / "index.html"
+    html = page.read_text()
+    still, moving, ic = wordmark(False), wordmark(True), icon(fill)
+
+    def panel(cls):
+        return (
+            f'<div class="{cls}"><div class="big">{moving}</div>'
+            f'<div class="row"><div class="sm">{still}</div>'
+            f'<span class="i64">{ic}</span><span class="i32">{ic}</span>'
+            f'<span class="i16">{ic}</span></div></div>'
+        )
+
+    section = (
+        "<section><h2>A. Swell</h2><p>The letters grow a little heavier towards "
+        "the middle: one breath across the word. The dot of the i falls off to "
+        "become the dot in justbreath.ing, rests, then bounces back up. The big "
+        "logo moves; the small one is the still version.</p>"
+        f'<div class="pair">{panel("light")}{panel("dark")}</div></section>'
+    )
+    start = html.index("<section><h2>A. Swell")
+    end = html.index("</section>", start) + len("</section>")
+    page.write_text(html[:start] + section + html[end:])
+
+
+if __name__ == "__main__":
+    import sys
+
+    fill = sys.argv[1] if len(sys.argv) > 1 else "#7e22ce"
+    (OUT / "a-swell.svg").write_text(wordmark(False))
+    (OUT / "a-swell-animated.svg").write_text(wordmark(True))
+    (OUT / "a-swell-icon.svg").write_text(icon(fill))
+    write_page_section(fill)
+    print("Wrote a-swell.svg, a-swell-animated.svg, a-swell-icon.svg and the page section")

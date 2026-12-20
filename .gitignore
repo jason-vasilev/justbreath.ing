@@ -160,3 +160,6 @@ Desktop.ini
 *.suo
 *.sw?
 
+
+# Font downloaded by scripts/build-logo.py
+scripts/.cache/
