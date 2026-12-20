@@ -49,7 +49,6 @@ Pushing to `main` builds the app and publishes `dist/` to GitHub Pages
 
 ## Sound credits
 
-- Voice cues ("inhale", "exhale", "hold") are [inhale.wav](https://freesound.org/people/tim.kahn/sounds/106888/), [exhale.wav](https://freesound.org/people/tim.kahn/sounds/106887/) and [hold_me_down.wav](https://freesound.org/people/tim.kahn/sounds/80917/) by [tim.kahn](https://freesound.org/people/tim.kahn/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are trimmed and sped up for this app, and the settings panel shows the same credit.
 - Tick sounds from [Interface Sounds](https://kenney.nl/assets/interface-sounds) by Kenney, licensed CC0.
 
 ## License
