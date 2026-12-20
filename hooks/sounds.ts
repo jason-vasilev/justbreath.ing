@@ -1,6 +1,6 @@
 // Recorded sounds, played with Web Audio so they start on time.
 // Files live in public/sounds/ and are fetched once, then reused.
-import { PhaseType } from '../types';
+import { PhaseType } from "../types";
 
 const BASE = `${import.meta.env.BASE_URL}sounds/`;
 
@@ -13,23 +13,21 @@ export const VOICE_URLS: Record<PhaseType, string> = {
 
 // Tick sounds the user can pick from in the settings
 export const TICK_SOUNDS = [
-  { id: 'tick-1', label: 'Tick 1' },
-  { id: 'tick-2', label: 'Tick 2' },
-  { id: 'tick-3', label: 'Tick 3' },
-  { id: 'select', label: 'Select' },
-  { id: 'pluck', label: 'Pluck' },
-  { id: 'drop', label: 'Drop' },
+  { id: "tick", label: "Tick" },
+  { id: "select", label: "Select" },
+  { id: "drop", label: "Drop" },
 ] as const;
-export type TickSound = (typeof TICK_SOUNDS)[number]['id'];
+export type TickSound = (typeof TICK_SOUNDS)[number]["id"];
 export const isTickSound = (v: unknown): v is TickSound =>
   TICK_SOUNDS.some((t) => t.id === v);
-export const DEFAULT_TICK: TickSound = 'tick-2';
+export const DEFAULT_TICK: TickSound = "drop";
 export const tickUrl = (name: TickSound) => `${BASE}ticks/${name}.wav`;
 
 type AudioContextCtor = typeof AudioContext;
 const getAudioContextClass = (): AudioContextCtor | undefined =>
   window.AudioContext ||
-  (window as Window & { webkitAudioContext?: AudioContextCtor }).webkitAudioContext;
+  (window as Window & { webkitAudioContext?: AudioContextCtor })
+    .webkitAudioContext;
 
 let ctx: AudioContext | null = null;
 // Loads in progress or done, so each file is fetched once
@@ -81,7 +79,7 @@ export const loadSound = (url: string): Promise<AudioBuffer | null> => {
             return b;
           })
           .catch((e) => {
-            console.error('Sound failed to load', e);
+            console.error("Sound failed to load", e);
             setTimeout(() => loads.delete(url), RETRY_AFTER_MS);
             return null;
           });
@@ -94,10 +92,13 @@ export const loadSound = (url: string): Promise<AudioBuffer | null> => {
  * Play a sound now if it is loaded; otherwise load it and skip this time,
  * since a late cue is worse than none. Returns the source so it can be stopped.
  */
-export const playSound = (url: string, volume = 1): AudioBufferSourceNode | null => {
+export const playSound = (
+  url: string,
+  volume = 1,
+): AudioBufferSourceNode | null => {
   const ac = getAudioContext();
   if (!ac) return null;
-  if (ac.state !== 'running') resumeAudio(); // e.g. Safari after a screen lock
+  if (ac.state !== "running") resumeAudio(); // e.g. Safari after a screen lock
   const ready = readyBuffers.get(url);
   if (!ready) {
     loadSound(url);
@@ -113,7 +114,8 @@ export const playSound = (url: string, volume = 1): AudioBufferSourceNode | null
 };
 
 /** Load sounds ahead of time so the first cue is not skipped. */
-export const preloadSounds = (urls: string[]) => Promise.all(urls.map(loadSound));
+export const preloadSounds = (urls: string[]) =>
+  Promise.all(urls.map(loadSound));
 
 /** Play a sound once it has loaded, for previews where a short wait is fine. */
 export const previewSound = (url: string, volume = 1) => {
