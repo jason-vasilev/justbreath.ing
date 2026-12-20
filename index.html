@@ -9,7 +9,7 @@
       content="A free guided breathing timer. Follow box breathing, 4-7-8, coherent breathing or your own timings."
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fbf7fe" />
+    <meta name="theme-color" content="#f7fafe" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       // Apply the saved theme before first paint. Same rule as App.tsx.
@@ -24,15 +24,11 @@
             : !!window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
-        // TEMPORARY: colour palette being chosen (see palettes.ts)
-        var palette = typeof s.palette === "string" ? s.palette : "sky";
-        if (palette !== "purple")
-          document.documentElement.dataset.palette = palette;
         // Browser toolbar color; App.tsx keeps it current after this
         if (dark)
           document
             .querySelector('meta[name="theme-color"]')
-            .setAttribute("content", "#141218");
+            .setAttribute("content", "#0c1014");
       })();
     </script>
   </head>

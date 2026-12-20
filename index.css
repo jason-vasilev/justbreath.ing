@@ -1,7 +1,6 @@
 /* Tailwind v4 entry point. Source detection is limited to app files
    so dist/ is never scanned. */
 @import "tailwindcss" source(none);
-@import "./palettes.css"; /* TEMPORARY, see the file */
 
 @source "./*.{ts,tsx}";
 @source "./components";
@@ -17,32 +16,32 @@
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
-  --color-primary: #7e22ce;
+  --color-primary: #0364b4;
   --color-on-primary: #ffffff;
   /* Filled buttons. Apart from primary, so white text keeps 4.5:1 in the
      dark theme, where primary itself is too light for it. */
-  --color-primary-fill: #7e22ce;
-  --color-primary-fill-hover: #6b1fb0;
-  --color-primary-fill-active: #5b1a96;
-  --color-primary-container: #eed6ff;
-  --color-on-primary-container: #2a0a52;
-  --color-surface: #fbf7fe;
+  --color-primary-fill: #0364b4;
+  --color-primary-fill-hover: #01569c;
+  --color-primary-fill-active: #014b8a;
+  --color-primary-container: #d3e7fe;
+  --color-on-primary-container: #00274c;
+  --color-surface: #f7fafe;
   --color-surface-low: #ffffff;
-  --color-surface-high: #ece6f0;
-  --color-on-surface: #1d1b20;
-  --color-on-surface-dim: #49454f;
-  --color-outline: #79747e;
-  --color-outline-subtle: #cac4d0;
-  --color-focus: #7e22ce;
+  --color-surface-high: #e4eaf2;
+  --color-on-surface: #171b1f;
+  --color-on-surface-dim: #484e55;
+  --color-outline: #747b83;
+  --color-outline-subtle: #c5cbd2;
+  --color-focus: #0364b4;
   --color-error: #b3261e;
 
   /* Fixed colors: the same in both themes. */
   --color-ink: #1d1b20; /* text on the lungs */
-  --color-lung-idle: #dbb8ff;
+  --color-lung-idle: #a5cffe;
   --color-phase-inhale: #34d399;
   --color-phase-holdIn: #fbbf24;
   --color-phase-exhale: #60a5fa;
-  --color-phase-holdOut: #a78bfa;
+  --color-phase-holdOut: #22d3ee;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -98,21 +97,21 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-primary: #b14bf4;
+  --color-primary: #77b5fb;
   --color-on-primary: #ffffff;
-  --color-primary-fill: #8a2be2;
-  --color-primary-fill-hover: #9333ea;
-  --color-primary-fill-active: #9a3eec;
-  --color-primary-container: #4b148a;
-  --color-on-primary-container: #eed6ff;
-  --color-surface: #141218;
-  --color-surface-low: #1d1b20;
-  --color-surface-high: #2b2930;
-  --color-on-surface: #e6e0e9;
-  --color-on-surface-dim: #cac4d0;
-  --color-outline: #938f99;
-  --color-outline-subtle: #49454f;
-  --color-focus: #eed6ff;
+  --color-primary-fill: #0364b4;
+  --color-primary-fill-hover: #136dbf;
+  --color-primary-fill-active: #1c73c5;
+  --color-primary-container: #123961;
+  --color-on-primary-container: #d2e7ff;
+  --color-surface: #0c1014;
+  --color-surface-low: #15191d;
+  --color-surface-high: #23272b;
+  --color-on-surface: #e1e5ea;
+  --color-on-surface-dim: #bbc2c9;
+  --color-outline: #878d93;
+  --color-outline-subtle: #43484e;
+  --color-focus: #c7e1fe;
   --color-error: #f2b8b5;
 }
 

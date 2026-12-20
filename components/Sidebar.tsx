@@ -11,7 +11,6 @@ import {
   BookOpen,
   X,
   ArrowUpRight,
-  Palette,
 } from "lucide-react";
 import { Protocol } from "../types";
 import {
@@ -28,7 +27,6 @@ import {
   TimerStatus,
 } from "../hooks/useBreathTimer";
 import { TICK_SOUNDS, TickSound, previewSound, tickUrl } from "../hooks/sounds";
-import { PALETTES, PaletteId } from "../palettes";
 
 type Phase = (typeof PHASE_ORDER)[number];
 
@@ -49,8 +47,6 @@ interface SidebarProps {
   setEnableVibration: (v: boolean) => void;
   tickSound: TickSound;
   setTickSound: (v: TickSound) => void;
-  palette: PaletteId;
-  setPalette: (v: PaletteId) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
   onCloseMobile: () => void;
@@ -148,8 +144,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setEnableVibration,
   tickSound,
   setTickSound,
-  palette,
-  setPalette,
   darkMode,
   toggleDarkMode,
   onCloseMobile,
@@ -355,25 +349,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                 />
               )}
-              {/* TEMPORARY: compare colour palettes. Remove once one is
-                  chosen (see palettes.ts). */}
-              <label className="flex items-center gap-3 px-4 py-3">
-                <span className="text-on-surface-dim">
-                  <Palette size={20} aria-hidden="true" />
-                </span>
-                <span className="flex-1 font-medium">Colour</span>
-                <select
-                  value={palette}
-                  onChange={(e) => setPalette(e.target.value as PaletteId)}
-                  className="rounded-lg border border-outline bg-surface-low px-3 py-2 text-on-surface"
-                >
-                  {PALETTES.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
           </section>
 

@@ -38,7 +38,7 @@ const PHASE_FILLS: Record<PhaseType, string> = {
   inhale: '#34d399',
   holdIn: '#fbbf24',
   exhale: '#60a5fa',
-  holdOut: '#a78bfa',
+  holdOut: '#22d3ee',
 };
 
 // Lung color when idle or paused (--color-lung-idle)
