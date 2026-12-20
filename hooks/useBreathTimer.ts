@@ -93,7 +93,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
 
   // Marks each second with a tick sound, a vibration, or both
   const playTick = useCallback(() => {
-    if (enableSoundRef.current) playSound(tickUrl(tickSoundRef.current), 0.6);
+    if (enableSoundRef.current) playSound(tickUrl(tickSoundRef.current));
     if (enableVibrationRef.current) vibrate(SECOND_TAP_MS);
   }, []);
 

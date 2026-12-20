@@ -323,7 +323,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onChange={(e) => {
                       const next = e.target.value as TickSound;
                       setTickSound(next);
-                      previewSound(tickUrl(next), 0.6);
+                      previewSound(tickUrl(next));
                     }}
                     className="rounded-lg border border-outline bg-surface-low px-3 py-2 text-on-surface"
                   >
