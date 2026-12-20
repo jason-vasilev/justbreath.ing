@@ -160,5 +160,3 @@ Desktop.ini
 *.suo
 *.sw?
 
-# Original sound files; the app uses the edited copies in public/sounds/
-/sound/
