@@ -1,6 +1,7 @@
 /* Tailwind v4 entry point. Source detection is limited to app files
    so dist/ is never scanned. */
 @import "tailwindcss" source(none);
+@import "./palettes.css"; /* TEMPORARY, see the file */
 
 @source "./*.{ts,tsx}";
 @source "./components";

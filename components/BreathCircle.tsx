@@ -42,7 +42,7 @@ const PHASE_FILLS: Record<PhaseType, string> = {
 };
 
 // Lung color when idle or paused (--color-lung-idle)
-const IDLE_FILL = '#dbb8ff';
+const IDLE_FILL = 'var(--color-lung-idle)';
 
 // Halo in the lung color, so the dark timer text stays readable where it
 // crosses the gap between the lungs or the dark page.

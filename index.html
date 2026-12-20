@@ -24,6 +24,10 @@
             : !!window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // TEMPORARY: colour palette being chosen (see palettes.ts)
+        var palette = typeof s.palette === "string" ? s.palette : "sky";
+        if (palette !== "purple")
+          document.documentElement.dataset.palette = palette;
         // Browser toolbar color; App.tsx keeps it current after this
         if (dark)
           document

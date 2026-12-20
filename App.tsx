@@ -4,6 +4,7 @@ import { Sidebar, Logo } from "./components/Sidebar";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
 import { DEFAULT_TICK, TickSound, isTickSound } from "./hooks/sounds";
+import { DEFAULT_PALETTE, PaletteId, isPaletteId } from "./palettes";
 import { Protocol } from "./types";
 import {
   PROTOCOLS,
@@ -107,6 +108,10 @@ export default function App() {
   const [tickSound, setTickSound] = useState<TickSound>(() =>
     isTickSound(saved.tickSound) ? saved.tickSound : DEFAULT_TICK,
   );
+  // TEMPORARY: colour palette, while choosing one
+  const [palette, setPalette] = useState<PaletteId>(() =>
+    isPaletteId(saved.palette) ? saved.palette : DEFAULT_PALETTE,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => !!window.matchMedia && window.matchMedia(DESKTOP_QUERY).matches,
@@ -148,6 +153,7 @@ export default function App() {
           enableSound,
           enableVibration,
           tickSound,
+          palette,
           darkMode,
           leftPanelWidth,
         }),
@@ -156,17 +162,26 @@ export default function App() {
       console.error("Failed to save settings", e);
     }
 
-    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    const root = document.documentElement;
+    root.dataset.theme = darkMode ? "dark" : "light";
+    // The purple tokens in index.css are the default; other palettes
+    // override them
+    if (palette === "purple") delete root.dataset.palette;
+    else root.dataset.palette = palette;
     // Match the browser chrome to the page background
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", darkMode ? "#141218" : "#fbf7fe");
+      ?.setAttribute(
+        "content",
+        getComputedStyle(root).getPropertyValue("--color-surface").trim(),
+      );
   }, [
     currentProtocol.id,
     customDurations,
     isLooping,
     enableSound,
     tickSound,
+    palette,
     enableVibration,
     darkMode,
     leftPanelWidth,
@@ -499,6 +514,8 @@ export default function App() {
           setEnableVibration={setEnableVibration}
           tickSound={tickSound}
           setTickSound={setTickSound}
+          palette={palette}
+          setPalette={setPalette}
           darkMode={darkMode}
           toggleDarkMode={() => setDarkMode((d) => !d)}
           onCloseMobile={() => setSidebarOpen(false)}
