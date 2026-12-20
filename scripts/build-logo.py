@@ -1,7 +1,7 @@
 """Build the "Swell" logo: wordmark, animated wordmark and icon.
 
-The wordmark is "justbreathing" set in Nunito, each letter a little heavier
-towards the middle of the word: one breath across it. The dot of the "i"
+The wordmark is "justbreathing" set in Nunito, the letters thin at
+both ends and heavy in the middle: one breath across it. The dot of the "i"
 is a separate circle. In the static logo it sits on the baseline to the
 left of the "i", where it reads as the dot in justbreath.ing. In the
 animated logo it shakes, falls off the "i", rests on the baseline, then
@@ -31,9 +31,10 @@ CACHE = pathlib.Path(__file__).resolve().parent / ".cache"
 FONT_URL = "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf"
 
 WORD = "justbreathing"
-# Lightest weight at the ends, heaviest in the middle. Keep the range small
-# so the swell is felt more than seen.
-W_MIN, W_MAX = 420, 610
+# Lightest weight at the ends, heaviest in the middle, like the bars of the
+# icon. The range is wide so each letter is clearly heavier or lighter than
+# the one next to it.
+W_MIN, W_MAX = 200, 950
 # Space each side of the dot when it rests on the baseline, in font units
 DOT_SIDE = 42
 # Room above the tallest letter for the dot's jump, in font units
@@ -65,8 +66,8 @@ def glyph(font, ch):
 
 
 def weight_at(k, n):
-    # Smooth rise and fall across the word
-    return W_MIN + (W_MAX - W_MIN) * math.sin(math.pi * (k + 0.5) / n) ** 2
+    # Rise and fall across the word in equal steps, like the icon's bars
+    return W_MIN + (W_MAX - W_MIN) * (1 - abs(2 * (k + 0.5) / n - 1))
 
 
 def dot_of_i(font):
@@ -226,7 +227,8 @@ class Timeline:
 
     def keyframes(self, y0):
         total = self.t
-        rx, ry = self.dot["rest"]
+        # Offsets from the dot's place on the "i", where the circle is drawn
+        rx, ry = self.dot["on_i"]
         lines, last = [], None
         for t, x, y, sx, sy in self.frames:
             pct = f"{100 * t / total:.3f}".rstrip("0").rstrip(".")
@@ -270,17 +272,23 @@ def wordmark(animated):
     y0 = top + HEADROOM  # baseline, in SVG units from the top
     h = y0 - bottom + PAD
     vb = f"{-PAD} 0 {width + 2 * PAD:.0f} {h:.0f}"
-    rx, ry = dot["rest"]
+    # The moving dot is drawn on the "i", where the animation starts. Chrome
+    # can skip painting a shape that a still animation has moved far from
+    # where it is drawn.
+    rx, ry = dot["on_i"] if animated else dot["rest"]
     cls = ' class="dot"' if animated else ""
     circle = f'<circle{cls} cx="{rx:.1f}" cy="{y0 - ry:.1f}" r="{dot["r"]:.1f}"/>'
     style = ""
     if animated:
         total, frames = build_animation(dot).keyframes(y0)
+        sx, sy = dot["rest"]
         style = (
             "<style>.dot{transform-box:fill-box;transform-origin:50% 100%;"
             f"animation:drop {total:.2f}s linear infinite}}"
             f"@keyframes drop{{{frames}}}"
-            "@media (prefers-reduced-motion:reduce){.dot{animation:none}}</style>"
+            # Without motion, show the dot as the full stop
+            "@media (prefers-reduced-motion:reduce){.dot{animation:none;"
+            f"transform:translate({sx - rx:.1f}px,{-(sy - ry):.1f}px)}}}}</style>"
         )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" '
@@ -321,8 +329,8 @@ def write_page_section(fill):
         )
 
     section = (
-        "<section><h2>A. Swell</h2><p>The letters grow a little heavier towards "
-        "the middle: one breath across the word. The dot of the i falls off to "
+        "<section><h2>A. Swell</h2><p>The letters go from thin to heavy and back "
+        "to thin, like the bars of the icon: one breath across the word. The dot of the i falls off to "
         "become the dot in justbreath.ing, rests, then bounces back up. The big "
         "logo moves; the small one is the still version.</p>"
         f'<div class="pair">{panel("light")}{panel("dark")}</div></section>'
@@ -335,7 +343,7 @@ def write_page_section(fill):
 if __name__ == "__main__":
     import sys
 
-    fill = sys.argv[1] if len(sys.argv) > 1 else "#7e22ce"
+    fill = sys.argv[1] if len(sys.argv) > 1 else "#0364b4"
     (OUT / "a-swell.svg").write_text(wordmark(False))
     (OUT / "a-swell-animated.svg").write_text(wordmark(True))
     (OUT / "a-swell-icon.svg").write_text(icon(fill))
