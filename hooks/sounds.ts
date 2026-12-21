@@ -72,7 +72,7 @@ const PRIMING = 2112;
 // Resampling to the context's rate can shift the length by a few frames
 const SLACK = 8;
 const near = (a: number, b: number) => Math.abs(a - b) < SLACK;
-const dropPriming = (ac: AudioContext, b: AudioBuffer): AudioBuffer => {
+export const dropPriming = (ac: AudioContext, b: AudioBuffer): AudioBuffer => {
   const rate = b.sampleRate / FILE_RATE;
   const r = Math.round(b.length / rate) % 1024;
   const primingLeft = near(r, 0) || near(r, 1024) || near(r, 576);

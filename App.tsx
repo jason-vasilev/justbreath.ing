@@ -7,59 +7,35 @@ import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
 import { DEFAULT_TICK, TickSound, isTickSound } from "./hooks/sounds";
 import { Protocol } from "./types";
+import { PROTOCOLS, PHASE_ORDER, PHASE_LABELS, PHASE_COLORS } from "./constants";
 import {
-  PROTOCOLS,
-  clampDuration,
-  PHASE_ORDER,
-  PHASE_LABELS,
-  PHASE_COLORS,
-} from "./constants";
+  MIN_LEFT_W,
+  MAX_LEFT_W,
+  leftWidthMax,
+  fitLeftWidth,
+  parseDurations,
+  type Durations,
+} from "./settings";
 
 const STORAGE_KEY = "breathflow-settings";
 // Where the drawer becomes a static panel; keep in step with index.css
 const DESKTOP_QUERY = "(min-width: 768px)";
 const DRAWER_ID = "settings-drawer";
 const MAIN_ID = "breath-main";
-// Left panel width limits and keyboard step, in percent
-const MIN_LEFT_W = 20;
-const MAX_LEFT_W = 80;
+// Keyboard step for the panel width, in percent
 const LEFT_W_STEP = 2;
-// The settings panel never gets narrower than this on desktop, so its
-// cards and switches keep their text on one line. Keep in step with the
-// width of .app__mn in index.css.
-const SIDEBAR_MIN_REM = 24;
-// Widest the left panel can be in this window, in percent. Never under the
-// minimum: below about 480px the settings panel's 24rem leaves no room, but
-// that is the phone layout, where this width is not used.
-const maxLeftW = () => {
-  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const fit = 100 - ((SIDEBAR_MIN_REM * remPx) / window.innerWidth) * 100;
-  return Math.max(MIN_LEFT_W, Math.min(MAX_LEFT_W, fit));
-};
-const clampLeftW = (w: number) => Math.max(MIN_LEFT_W, Math.min(maxLeftW(), w));
+const maxLeftW = () =>
+  leftWidthMax(
+    window.innerWidth,
+    parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+  );
+const clampLeftW = (w: number) => fitLeftWidth(w, maxLeftW());
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 const CUSTOM_PROTOCOL = PROTOCOLS.find((p) => p.id === "custom")!;
-const PHASE_KEYS = PHASE_ORDER;
 // Keys that already act on the focused control, so Space is left to them
 const SPACE_TARGETS =
   'button, a, input, select, textarea, summary, [role="separator"], [contenteditable]';
-
-type Durations = Protocol["durations"];
-
-// Accepts only an object with all four phases, each a finite number. Values
-// out of range, such as from an older version, are fitted into it.
-const parseDurations = (value: unknown): Durations | null => {
-  if (!value || typeof value !== "object") return null;
-  const raw = value as Record<string, unknown>;
-  const durations = {} as Durations;
-  for (const key of PHASE_KEYS) {
-    const v = raw[key];
-    if (typeof v !== "number" || !Number.isFinite(v)) return null;
-    durations[key] = clampDuration(key, v);
-  }
-  return durations;
-};
 
 // Read saved settings synchronously so the first render already uses them.
 // index.html applies the same darkMode rule before the app loads.
@@ -128,7 +104,7 @@ export default function App() {
     Number.isFinite(saved.leftPanelWidth)
       ? // Only the fixed limits: a narrow window now must not overwrite the
         // width saved on a wide one. The CSS min() on .app__mn fits it.
-        Math.max(MIN_LEFT_W, Math.min(MAX_LEFT_W, saved.leftPanelWidth))
+        fitLeftWidth(saved.leftPanelWidth, MAX_LEFT_W)
       : 50,
   );
   // Widest the left panel can be now; updated on resize for the separator's

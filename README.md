@@ -44,9 +44,15 @@ hooks/useBreathTimer  Breathing phase timer
 hooks/sounds.ts       Loads and plays the voice cues and ticks
 scripts/              Make the logo, favicon and share image
 vite.config.ts        Build, plus minifying SVG, HTML and the service worker
-constants.ts          Protocol presets and phase labels
+constants.ts          Protocol presets, phase labels and duration limits
+settings.ts           Saved-settings parsing and panel width limits
 types.ts              Shared types
 ```
+
+## Tests
+
+`npm test` runs the unit tests (Vitest), which sit next to the code they
+test as `*.test.ts`. The deploy workflow runs them before each build.
 
 ## Deployment
 

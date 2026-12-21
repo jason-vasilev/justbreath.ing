@@ -32,6 +32,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm test
       # Type-checks, then builds to dist/
       - run: npm run build
       - if: github.ref == 'refs/heads/main'
