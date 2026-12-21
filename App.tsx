@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import type { TargetedPointerEvent } from "preact";
+import { useState, useEffect, useMemo, useRef } from "preact/hooks";
+import { SlidersHorizontal } from "./components/Icons";
 import { Sidebar } from "./components/Sidebar";
 import { Logo } from "./components/Logo";
 import { BreathCircle } from "./components/BreathCircle";
@@ -271,7 +272,7 @@ export default function App() {
   // Dragging Logic: write --left-w on each move, commit to state (and storage)
   // on pointer-up. touch-action: none on the handle stops touch drags from
   // scrolling.
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: TargetedPointerEvent<HTMLDivElement>) => {
     // Primary button / first touch only
     if (!e.isPrimary || e.button !== 0) return;
     e.preventDefault();
@@ -308,7 +309,7 @@ export default function App() {
   };
 
   // Keyboard resizing for the separator: one state (and storage) write per key
-  const handleSeparatorKeyDown = (e: React.KeyboardEvent) => {
+  const handleSeparatorKeyDown = (e: KeyboardEvent) => {
     let next: number;
     switch (e.key) {
       case "ArrowLeft":
@@ -371,7 +372,7 @@ export default function App() {
         id={MAIN_ID}
         inert={isMobileDrawerOpen}
         className="app__mn"
-        style={{ "--left-w": `${leftPanelWidth}%` } as React.CSSProperties}
+        style={{ "--left-w": `${leftPanelWidth}%` }}
       >
         {/* Backdrop: a soft primary glow that drifts slowly */}
         <div aria-hidden="true" className="app__bg" />

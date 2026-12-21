@@ -1,4 +1,5 @@
-import React, { useId, useState } from "react";
+import type { ComponentChildren } from "preact";
+import { useId, useState } from "preact/hooks";
 import {
   Play,
   Pause,
@@ -12,7 +13,7 @@ import {
   X,
   ArrowUpRight,
   Metronome,
-} from "lucide-react";
+} from "./Icons";
 import { Protocol } from "../types";
 import {
   PROTOCOLS,
@@ -74,18 +75,18 @@ const patternOf = (d: Protocol["durations"]) =>
 interface SwitchProps {
   label: string;
   hint: string;
-  icon: React.ReactNode;
+  icon: ComponentChildren;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-const Switch: React.FC<SwitchProps> = ({
+const Switch = ({
   label,
   hint,
   icon,
   checked,
   onChange,
-}) => (
+}: SwitchProps) => (
   <label className="op__r op__r--sw">
     <span className="op__ic">{icon}</span>
     <span className="op__tx">
@@ -98,7 +99,7 @@ const Switch: React.FC<SwitchProps> = ({
         role="switch"
         className="sw__in"
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => onChange(e.currentTarget.checked)}
       />
       <span aria-hidden="true" className="sw__tr" />
       <span aria-hidden="true" className="sw__kn" />
@@ -106,7 +107,7 @@ const Switch: React.FC<SwitchProps> = ({
   </label>
 );
 
-export const Sidebar: React.FC<SidebarProps> = ({
+export const Sidebar = ({
   currentProtocol,
   onProtocolChange,
   onDurationChange,
@@ -125,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   darkMode,
   toggleDarkMode,
   onCloseMobile,
-}) => {
+}: SidebarProps) => {
   const isCustom = currentProtocol.id === "custom";
   const isRunning = status === "running";
   const id = useId();
@@ -240,8 +241,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       max={MAX_DURATION}
                       step="0.5"
                       value={drafts[phase] ?? currentProtocol.durations[phase]}
-                      onChange={(e) =>
-                        handleDurationInput(phase, e.target.value)
+                      // onInput: in Preact, change fires only on commit
+                      onInput={(e) =>
+                        handleDurationInput(phase, e.currentTarget.value)
                       }
                       onBlur={() => clearDraft(phase)}
                       className="tm__i"
@@ -298,7 +300,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     id={`${id}-tick`}
                     value={tickSound}
                     onChange={(e) => {
-                      const next = e.target.value as TickSound;
+                      const next = e.currentTarget.value as TickSound;
                       setTickSound(next);
                       previewSound(tickUrl(next));
                     }}

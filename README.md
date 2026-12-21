@@ -2,7 +2,7 @@
 
 Your guide into the world of breathwork.
 
-A breathing-exercise app built with React, TypeScript and Vite. Pick a protocol
+A breathing-exercise app built with Preact, TypeScript and Vite. Pick a protocol
 (Box Breathing, Relaxation (4-7-8), Coherent Breathing, Power Breathing) or set up
 your own timings, then follow the animated circle through each phase.
 
@@ -32,9 +32,9 @@ No API keys or environment variables are needed.
 ```text
 index.html            HTML shell and pre-paint theme script
 index.css             All styles: tokens, then BEM blocks with short names
-index.tsx             React entry point
+index.tsx             Preact entry point
 App.tsx               App layout and state
-components/           BreathCircle (lungs), Sidebar (controls), Logo
+components/           BreathCircle (lungs), Sidebar (controls), Logo, Icons
 assets/logo.svg       Header logo, made by scripts/build-logo.py
 public/               Static files (favicon, sounds, logo options)
 hooks/useBreathTimer  Breathing phase timer

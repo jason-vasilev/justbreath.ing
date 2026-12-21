@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { PhaseType } from '../types';
 import { PHASE_COLORS, PHASE_LABELS } from '../constants';
 import { TimerStatus } from '../hooks/useBreathTimer';
@@ -82,7 +82,7 @@ const FULL_OUTLINE = `translate(100 60) scale(${FULL[0]} ${FULL[1]}) translate(-
 
 const scale = ([x, y]: [number, number]) => `scale(${x}, ${y})`;
 
-export const BreathCircle: React.FC<BreathCircleProps> = ({
+export const BreathCircle = ({
   phase,
   phaseKey,
   phaseDurationMs,
@@ -91,7 +91,7 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
   seconds,
   isActive,
   onClick
-}) => {
+}: BreathCircleProps) => {
   const isHolding = phase === 'holdIn' || phase === 'holdOut';
 
   // One Web Animation per phase for the lungs and one for the glow; idle or
@@ -158,7 +158,7 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
   const halo = textHalo(fillColor);
 
   return (
-    <div className="bc" style={{ '--fill': fillColor } as React.CSSProperties}>
+    <div className="bc" style={{ '--fill': fillColor }}>
       {/* Outlines of empty and full lungs, while a session is under way */}
       {inSession && (
         <svg viewBox="0 0 200 200" aria-hidden="true" className="bc__l bc__ol">
@@ -188,15 +188,15 @@ export const BreathCircle: React.FC<BreathCircleProps> = ({
         <svg viewBox="0 0 200 200">
           <path className="bc__sh" d={LUNGS} />
           <path className="bc__fs" d={FISSURES} />
-          <path className="bc__tr" strokeWidth="7" d={BRONCHI} />
-          <path className="bc__br" strokeWidth="2.6" d={BRANCHES} />
-          <path className="bc__br" strokeWidth="1.6" d={TWIGS} />
+          <path className="bc__tr" stroke-width="7" d={BRONCHI} />
+          <path className="bc__br" stroke-width="2.6" d={BRANCHES} />
+          <path className="bc__br" stroke-width="1.6" d={TWIGS} />
         </svg>
       </div>
 
       {/* Trachea: it stays put while the lungs move */}
       <svg viewBox="0 0 200 200" aria-hidden="true" className="bc__l">
-        <path className="bc__tr" strokeWidth="9" d="M100 14V70" />
+        <path className="bc__tr" stroke-width="9" d="M100 14V70" />
         <path className="bc__rg" d={RINGS} />
       </svg>
 

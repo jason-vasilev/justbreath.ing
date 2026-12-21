@@ -1,7 +1,7 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineConfig, Plugin } from 'vite';
-import react from '@vitejs/plugin-react';
+import preact from '@preact/preset-vite';
 import { optimize, Config as SvgoConfig } from 'svgo';
 import { minify as minifyHtml, Options as HtmlOptions } from 'html-minifier-terser';
 import { minify as minifyJs } from 'terser';
@@ -88,5 +88,5 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0',
   },
-  plugins: [react(), minifyAll()],
+  plugins: [preact(), minifyAll()],
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'preact/hooks';
 import { Protocol, PhaseType } from '../types';
 import { PHASE_ORDER } from '../constants';
 import { VOICE_URLS, TickSound, DEFAULT_TICK, tickUrl, playSound, preloadSounds, getAudioContext, resumeAudio, suspendAudio } from './sounds';

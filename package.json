@@ -10,16 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "lucide-react": "^1.93.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@preact/preset-vite": "^2.10.6",
     "@types/html-minifier-terser": "^7.0.2",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
     "html-minifier-terser": "^7.2.0",
     "svgo": "^4.1.0",
     "terser": "^5.51.4",
