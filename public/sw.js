@@ -6,7 +6,7 @@
 //   file never changes; a new build has new names.
 // - Sounds and icons: from the cache at once, refreshed in the background.
 // Raise VERSION to drop every cached file.
-const VERSION = 1;
+const VERSION = 2;
 const CACHE = `jb-${VERSION}`;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -46,7 +46,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => put(req, res))),
     );
-  } else if (/\.(wav|svg)$/.test(url.pathname)) {
+  } else if (/\.(m4a|svg)$/.test(url.pathname)) {
     e.respondWith(
       caches.match(req).then((hit) => {
         const fresh = fetch(req).then((res) => put(req, res));

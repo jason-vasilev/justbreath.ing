@@ -5,10 +5,10 @@ import { PhaseType } from "../types";
 const BASE = `${import.meta.env.BASE_URL}sounds/`;
 
 export const VOICE_URLS: Record<PhaseType, string> = {
-  inhale: `${BASE}voice/inhale.wav`,
-  holdIn: `${BASE}voice/hold.wav`,
-  exhale: `${BASE}voice/exhale.wav`,
-  holdOut: `${BASE}voice/hold.wav`,
+  inhale: `${BASE}voice/inhale.m4a`,
+  holdIn: `${BASE}voice/hold.m4a`,
+  exhale: `${BASE}voice/exhale.m4a`,
+  holdOut: `${BASE}voice/hold.m4a`,
 };
 
 // Tick sounds the user can pick from in the settings
@@ -21,7 +21,7 @@ export type TickSound = (typeof TICK_SOUNDS)[number]["id"];
 export const isTickSound = (v: unknown): v is TickSound =>
   TICK_SOUNDS.some((t) => t.id === v);
 export const DEFAULT_TICK: TickSound = "drop";
-export const tickUrl = (name: TickSound) => `${BASE}ticks/${name}.wav`;
+export const tickUrl = (name: TickSound) => `${BASE}ticks/${name}.m4a`;
 
 type AudioContextCtor = typeof AudioContext;
 const getAudioContextClass = (): AudioContextCtor | undefined =>
@@ -61,6 +61,24 @@ export const suspendAudio = () => {
   if (ctx) ctx.suspend().catch(() => {});
 };
 
+// The files are AAC at 48 kHz. The encoder puts 2112 silent "priming"
+// frames at the start. Most browsers cut them; one that does not would
+// play every cue 44 ms late. Each file's real length is 512 past a
+// multiple of 1024 frames. If the decoded length is a multiple of 1024
+// (nothing cut) or 576 past one (only the end cut), cut the priming here.
+const FILE_RATE = 48_000;
+const PRIMING = 2112;
+const dropPriming = (ac: AudioContext, b: AudioBuffer): AudioBuffer => {
+  const rate = b.sampleRate / FILE_RATE;
+  const r = Math.round(b.length / rate) % 1024;
+  if (r >= 8 && r <= 1016 && Math.abs(r - 576) >= 8) return b;
+  const skip = Math.round(PRIMING * rate);
+  const out = ac.createBuffer(b.numberOfChannels, b.length - skip, b.sampleRate);
+  for (let c = 0; c < b.numberOfChannels; c++)
+    out.getChannelData(c).set(b.getChannelData(c).subarray(skip));
+  return out;
+};
+
 /** Fetch and decode a file once. Resolves to null if it fails. */
 export const loadSound = (url: string): Promise<AudioBuffer | null> => {
   let p = loads.get(url);
@@ -74,6 +92,7 @@ export const loadSound = (url: string): Promise<AudioBuffer | null> => {
             return r.arrayBuffer();
           })
           .then((data) => ac.decodeAudioData(data))
+          .then((b) => dropPriming(ac, b))
           .then((b) => {
             readyBuffers.set(url, b);
             return b;
