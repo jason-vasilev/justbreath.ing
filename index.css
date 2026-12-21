@@ -762,12 +762,17 @@ label,
   text-underline-offset: 2px;
 }
 
+/* Own arrow, so it can sit further in from the edge than the native one.
+   Its grey reads on both themes. */
 .op__sl {
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
   border: 1px solid var(--ol);
   border-radius: 0.5rem;
-  background: var(--s-lo);
+  background: var(--s-lo)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23878d93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 0.75rem center / 1rem;
   color: var(--on-s);
+  appearance: none;
 }
 
 /* Switch: a hidden native checkbox drives the track and knob */
