@@ -55,7 +55,9 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-const creditLink = { target: "_blank", rel: "noreferrer" } as const;
+// External links open in a new tab; NEW_TAB says so to screen readers
+const external = { target: "_blank", rel: "noreferrer" } as const;
+const NEW_TAB = <span className="sr"> (opens in a new tab)</span>;
 
 // Entrance: each section fades up a little after the one before it.
 const rise = (step: number) =>
@@ -141,7 +143,12 @@ export const Sidebar = ({
       setDrafts((d) => ({ ...d, [phase]: raw }));
       return;
     }
-    const clamped = clampDuration(phase, value);
+    // A hold is 0 or at least 1 s. Between the two, go the way the value
+    // moved, so the arrow keys step down from 1 to 0 and up from 0 to 1.
+    const clamped =
+      minDuration(phase) === 0 && value > 0 && value < 1
+        ? value < currentProtocol.durations[phase] ? 0 : 1
+        : clampDuration(phase, value);
     setDrafts((d) => ({
       ...d,
       [phase]: clamped === value ? raw : String(clamped),
@@ -289,9 +296,10 @@ export const Sidebar = ({
                       <a
                         href="https://kenney.nl/assets/interface-sounds"
                         className="op__a"
-                        {...creditLink}
+                        {...external}
                       >
                         By Kenney
+                        {NEW_TAB}
                       </a>
                       , licensed under CC0
                     </span>
@@ -341,12 +349,11 @@ export const Sidebar = ({
                   <li key={r.url}>
                     <a
                       href={r.url}
-                      target="_blank"
-                      rel="noreferrer"
                       className="rl__a"
+                      {...external}
                     >
                       <span className="rl__t">{r.title}</span>
-                      <span className="sr"> (opens in a new tab)</span>
+                      {NEW_TAB}
                       {/* The no-break space keeps the icon with the last word */}
                       {"\u00a0"}
                       <ArrowUpRight

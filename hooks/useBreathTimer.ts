@@ -39,7 +39,7 @@ export const sampleVibration = () => vibrate(PHASE_PULSE_MS);
 const getNextPhase = (current: PhaseType): PhaseType =>
   PHASE_ORDER[(PHASE_ORDER.indexOf(current) + 1) % PHASE_ORDER.length];
 
-// Timing lives in refs; React state only changes on phase/second boundaries and start/pause/reset.
+// Timing lives in refs; component state only changes on phase/second boundaries and start/pause/reset.
 export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibration, tickSound = DEFAULT_TICK }: UseBreathTimerProps) => {
   const [status, setStatus] = useState<TimerStatus>('idle');
   const [phase, setPhase] = useState<PhaseType>('inhale');
@@ -175,7 +175,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
       return false;
     }
 
-    // Normal frame: only touch React state when the displayed second changes
+    // Normal frame: only touch component state when the displayed second changes
     const currentSeconds = Math.ceil((duration - elapsed) / 1000);
     if (currentSeconds !== lastSecondsRef.current) {
       const maxSeconds = Math.ceil(duration / 1000);
@@ -190,7 +190,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
   }, [getDurationMs, enterPhase, rewind, playTick]);
 
   // The frame loop runs only while status is 'running'. Effect cleanup cancels
-  // it on pause/reset/finish/unmount (and on StrictMode's simulated unmount).
+  // it on pause/reset/finish/unmount.
   useEffect(() => {
     if (status !== 'running') return;
     let frameId = 0;

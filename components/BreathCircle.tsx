@@ -78,6 +78,8 @@ const TWIGS =
   'M71 60Q62 54 55 52M71 60Q72 50 73 41M57 104Q47 99 40 94M57 104Q49 114 45 123M72 138Q60 140 51 150M72 138Q74 150 72 158M131 60Q140 54 147 52M131 60Q130 50 129 41M141 128Q151 123 158 116M141 128Q149 138 153 149M127 148Q136 154 147 156';
 const RINGS = 'M96.5 22h7M96.5 30h7M96.5 38h7M96.5 46h7M96.5 54h7M96.5 62h7';
 // Outline of full lungs, the same transform as the animation's end
+// Scaled about (100, 60), the same point as transform-origin on .bc__lg in
+// index.css; keep the two in step
 const FULL_OUTLINE = `translate(100 60) scale(${FULL[0]} ${FULL[1]}) translate(-100 -60)`;
 
 const scale = ([x, y]: [number, number]) => `scale(${x}, ${y})`;
@@ -118,7 +120,8 @@ export const BreathCircle = ({
       animsRef.current.forEach((a) => a.cancel());
       const [from, to] = PHASE_SCALES[phase];
       const timing: KeyframeAnimationOptions = { duration, easing: BREATH_EASING, fill: 'both' };
-      const glowScale = (s: [number, number]) => `scale(${s === FULL ? GLOW_FULL : 1})`;
+      // Full lungs have a scale above 1; the glow grows with them
+      const glowScale = (s: [number, number]) => `scale(${s[1] > 1 ? GLOW_FULL : 1})`;
       animsRef.current = [
         lung.animate([{ transform: scale(from) }, { transform: scale(to) }], timing),
       ];
@@ -169,8 +172,9 @@ export const BreathCircle = ({
 
       {/* Glow: a radial gradient per phase, cross-faded with opacity only.
           It pulses during holds. */}
-      {isActive && (
-        <div ref={glowRef} className="bc__gw" aria-hidden="true">
+      {/* Kept while paused, only hidden, so its animation stays attached */}
+      {inSession && (
+        <div ref={glowRef} className={`bc__gw${isActive ? '' : ' bc__gw--off'}`} aria-hidden="true">
           <div className={`bc__gl${isHolding ? ' bc__gl--hold' : ''}`}>
             {PHASES.map((p) => (
               <div

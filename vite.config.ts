@@ -1,5 +1,7 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig, Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { optimize, Config as SvgoConfig } from 'svgo';
@@ -34,7 +36,7 @@ const HTML: HtmlOptions = {
   useShortDoctype: true,
   minifyCSS: true,
   minifyJS: true,
-  // Keeps the JSON-LD block as it is, just without spaces
+  // Also collapses the whitespace in the JSON-LD block
   processScripts: ['application/ld+json'],
 };
 
@@ -55,27 +57,37 @@ const minifyAll = (): Plugin => {
     apply: 'build',
     enforce: 'pre',
     configResolved(c) {
-      outDir = c.build.outDir;
+      outDir = resolve(c.root, c.build.outDir);
     },
     // SVGs imported as text, such as the header logo
     async load(id) {
       if (!id.endsWith('.svg?raw')) return;
-      const svg = await readFile(id.slice(0, -'?raw'.length), 'utf8');
-      return `export default ${JSON.stringify(svgo(svg))}`;
+      const svg = svgo(await readFile(id.slice(0, -'?raw'.length), 'utf8'));
+      return `export default ${JSON.stringify(svg)}`;
     },
     transformIndexHtml: {
       order: 'post',
       handler: (html) => minifyHtml(html, HTML),
     },
-    // Files copied from public/
+    // Files copied from public/. index.html is done in transformIndexHtml.
     async closeBundle() {
+      // Also called after a failed build, when there may be no output
+      if (!existsSync(join(outDir, 'index.html'))) return;
+      const page = await readFile(join(outDir, 'index.html'), 'utf8');
       for await (const file of walk(outDir)) {
         if (file.endsWith('.svg')) {
           await writeFile(file, svgo(await readFile(file, 'utf8')));
-        } else if (file.endsWith('sw.js')) {
-          const { code } = await minifyJs(await readFile(file, 'utf8'));
+        } else if (file === join(outDir, 'sw.js')) {
+          // The page names every hashed asset, so its hash changes with any
+          // of them: a new service worker cache for each deploy
+          const version = createHash('sha256').update(page).digest('hex').slice(0, 10);
+          const before = await readFile(file, 'utf8');
+          const src = before.replace('VERSION = "dev"', `VERSION = "${version}"`);
+          // Without the stamp every deploy would share one cache that only grows
+          if (src === before) throw new Error('public/sw.js: no VERSION = "dev" to stamp');
+          const { code } = await minifyJs(src);
           if (code) await writeFile(file, code);
-        } else if (file.endsWith('.html') && !file.endsWith(join(outDir, 'index.html'))) {
+        } else if (file.endsWith('.html') && file !== join(outDir, 'index.html')) {
           await writeFile(file, await minifyHtml(await readFile(file, 'utf8'), HTML));
         }
       }

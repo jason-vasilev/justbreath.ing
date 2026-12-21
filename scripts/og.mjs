@@ -30,13 +30,20 @@ const chrome = spawn(
     `--user-data-dir=${profile}`, 'about:blank'],
   { stdio: 'ignore' },
 );
+// A wrong CHROME path fails here, not in the loop below
+let startError;
+const failed = new Promise((_, reject) =>
+  chrome.once('error', (e) => reject((startError = new Error(`Cannot start Chrome at ${CHROME}: ${e.message}`)))),
+);
+failed.catch(() => {});
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   let targets;
   for (let i = 0; i < 50 && !targets; i++) {
-    try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); }
-    catch { await sleep(200); }
+    try { targets = await Promise.race([failed, fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json())]); }
+    catch (e) { if (e === startError) throw e; await sleep(200); }
   }
+  if (!targets) throw new Error('Chrome did not open its debugging port');
   const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r));
   let id = 0;
@@ -56,9 +63,12 @@ try {
   writeFileSync(out, Buffer.from(data, 'base64'));
   ws.close();
 } finally {
-  const exited = new Promise((r) => chrome.once('exit', r));
-  chrome.kill();
-  await exited;
+  // A Chrome that never started has no pid and sends no exit event
+  if (chrome.pid) {
+    const exited = new Promise((r) => chrome.once('exit', r));
+    chrome.kill();
+    await exited;
+  }
   rmSync(page, { force: true });
   rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

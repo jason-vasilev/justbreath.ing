@@ -163,3 +163,6 @@ Desktop.ini
 
 # Font downloaded by scripts/build-logo.py
 scripts/.cache/
+
+# Page that scripts/og.mjs writes and renders
+scripts/.og-render.html

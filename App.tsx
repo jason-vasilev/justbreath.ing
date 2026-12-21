@@ -28,12 +28,15 @@ const LEFT_W_STEP = 2;
 // cards and switches keep their text on one line. Keep in step with the
 // width of .app__mn in index.css.
 const SIDEBAR_MIN_REM = 24;
-// Widest the left panel can be in this window, in percent
+// Widest the left panel can be in this window, in percent. Never under the
+// minimum: below about 480px the settings panel's 24rem leaves no room, but
+// that is the phone layout, where this width is not used.
 const maxLeftW = () => {
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return Math.min(MAX_LEFT_W, 100 - ((SIDEBAR_MIN_REM * remPx) / window.innerWidth) * 100);
+  const fit = 100 - ((SIDEBAR_MIN_REM * remPx) / window.innerWidth) * 100;
+  return Math.max(MIN_LEFT_W, Math.min(MAX_LEFT_W, fit));
 };
-const clampLeftW = (w: number) => Math.min(maxLeftW(), Math.max(MIN_LEFT_W, w));
+const clampLeftW = (w: number) => Math.max(MIN_LEFT_W, Math.min(maxLeftW(), w));
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 const CUSTOM_PROTOCOL = PROTOCOLS.find((p) => p.id === "custom")!;
@@ -59,7 +62,7 @@ const parseDurations = (value: unknown): Durations | null => {
 };
 
 // Read saved settings synchronously so the first render already uses them.
-// index.html applies the same darkMode rule before React loads.
+// index.html applies the same darkMode rule before the app loads.
 const loadSettings = (): Record<string, unknown> => {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -123,9 +126,20 @@ export default function App() {
   const [leftPanelWidth, setLeftPanelWidth] = useState(() =>
     typeof saved.leftPanelWidth === "number" &&
     Number.isFinite(saved.leftPanelWidth)
-      ? clampLeftW(saved.leftPanelWidth)
+      ? // Only the fixed limits: a narrow window now must not overwrite the
+        // width saved on a wide one. The CSS min() on .app__mn fits it.
+        Math.max(MIN_LEFT_W, Math.min(MAX_LEFT_W, saved.leftPanelWidth))
       : 50,
   );
+  // Widest the left panel can be now; updated on resize for the separator's
+  // announced values
+  const [maxW, setMaxW] = useState(() => Math.round(maxLeftW()));
+  useEffect(() => {
+    // Rounded, as announced, so most resize events change nothing
+    const onResize = () => setMaxW(Math.round(maxLeftW()));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const mainRef = useRef<HTMLElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const stopDragRef = useRef<(() => void) | null>(null);
@@ -311,12 +325,14 @@ export default function App() {
   // Keyboard resizing for the separator: one state (and storage) write per key
   const handleSeparatorKeyDown = (e: KeyboardEvent) => {
     let next: number;
+    // Step from the width shown, which a narrow window can hold below the saved one
+    const shown = clampLeftW(leftPanelWidth);
     switch (e.key) {
       case "ArrowLeft":
-        next = leftPanelWidth - LEFT_W_STEP;
+        next = shown - LEFT_W_STEP;
         break;
       case "ArrowRight":
-        next = leftPanelWidth + LEFT_W_STEP;
+        next = shown + LEFT_W_STEP;
         break;
       case "Home":
         next = MIN_LEFT_W;
@@ -336,7 +352,7 @@ export default function App() {
     setProtocol({ ...p });
   };
 
-  // Sidebar clamps the value and blocks the all-zero case before calling this
+  // Sidebar fits the value into the allowed range before calling this
   const handleDurationChange = (key: keyof Durations, val: number) => {
     if (currentProtocol.id !== "custom") return;
     setCustomDurations((prev) => ({ ...prev, [key]: val }));
@@ -438,9 +454,9 @@ export default function App() {
         aria-orientation="vertical"
         aria-label="Resize panels"
         aria-controls={MAIN_ID}
-        aria-valuenow={Math.round(leftPanelWidth)}
+        aria-valuenow={Math.round(Math.min(maxW, leftPanelWidth))}
         aria-valuemin={MIN_LEFT_W}
-        aria-valuemax={Math.round(maxLeftW())}
+        aria-valuemax={Math.round(maxW)}
         tabIndex={0}
         className="app__rs"
         onPointerDown={handlePointerDown}

@@ -253,7 +253,7 @@ class Timeline:
         self.squash(0.25, 0.24)
         self.fly(self.dot["on_i"], apex, land=0.2, ease="in")
 
-    def keyframes(self, y0):
+    def keyframes(self):
         total = self.t
         # Offsets from the dot's place on the "i", where the circle is drawn
         rx, ry = self.dot["on_i"]
@@ -313,7 +313,7 @@ def wordmark(animated):
     circle = f'<circle{cls} cx="{rx:.1f}" cy="{y0 - ry:.1f}" r="{dot["r"]:.1f}"/>'
     style = ""
     if animated:
-        total, frames = build_animation(dot).keyframes(y0)
+        total, frames = build_animation(dot).keyframes()
         sx, sy = dot["rest"]
         style = (
             # The squash is taken from the bottom of the dot. A fixed origin,
@@ -392,4 +392,5 @@ if __name__ == "__main__":
     # The app's header logo, inlined so it takes the text colour
     (ROOT / "assets").mkdir(exist_ok=True)
     (ROOT / "assets" / "logo.svg").write_text(wordmark(True))
-    print("Wrote a-swell.svg, a-swell-animated.svg, a-swell-icon.svg and the page section")
+    print("Wrote public/logo-options/a-swell.svg, a-swell-animated.svg, a-swell-icon.svg,")
+    print("the logo-options page section, public/favicon.svg and assets/logo.svg")

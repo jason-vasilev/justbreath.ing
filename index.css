@@ -240,8 +240,10 @@ label,
 
 .app__rs:hover,
 .app__rs:active,
+.app__rs:focus-visible,
 .app__rs:hover .app__gr,
-.app__rs:active .app__gr {
+.app__rs:active .app__gr,
+.app__rs:focus-visible .app__gr {
   background: var(--p);
 }
 
@@ -368,8 +370,9 @@ label,
   pointer-events: none;
 }
 
-/* Taken from the top of the lungs (60 of 200 in the drawing), so they grow
-   down and out */
+/* Scaled about (100, 60) of the 200-unit drawing, near the top of the
+   lungs, so they grow mostly down and out. Keep in step with FULL_OUTLINE
+   in components/BreathCircle.tsx. */
 .bc__lg {
   transform-origin: 50% 30%;
   filter: drop-shadow(0 10px 20px rgb(0 0 0 / 0.2));
@@ -424,6 +427,15 @@ label,
   stroke: var(--ol);
   stroke-opacity: 0.5;
   stroke-dasharray: 3 3;
+}
+
+/* Paused: hidden but kept, so its animation stays attached */
+.bc__gw--off {
+  opacity: 0;
+}
+
+.bc__gw--off .bc__gl {
+  animation-play-state: paused;
 }
 
 .bc__gl {
@@ -499,7 +511,8 @@ label,
   transition: text-shadow 0.5s;
 }
 
-/* Logo. The falling dot is in the primary colour. */
+/* Logo. The falling dot is in the primary colour. Its animation is in the
+   logo's own <style>, made by scripts/build-logo.py. */
 .lo {
   color: var(--on-s);
   line-height: 0;
@@ -665,9 +678,11 @@ label,
   gap: 0.5rem;
 }
 
+/* The full outline colour: this border is the only sign of a text field,
+   so it needs 3:1 against the surface */
 .tm__f {
   padding: 0.5rem 0.75rem 0.375rem;
-  border: 1px solid var(--ol-s);
+  border: 1px solid var(--ol);
   border-radius: 0.75rem;
   background: var(--s-lo);
   transition: border-color 0.15s;
@@ -822,6 +837,35 @@ label,
 .sw__in:focus-visible ~ .sw__tr {
   outline: 2px solid var(--fc);
   outline-offset: 2px;
+}
+
+/* High contrast themes drop backgrounds, so draw the switch in system
+   colours */
+@media (forced-colors: active) {
+  .sw {
+    forced-color-adjust: none;
+  }
+
+  .sw__tr {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .sw__kn {
+    background: CanvasText;
+  }
+
+  .sw__in:checked ~ .sw__tr {
+    background: Highlight;
+  }
+
+  .sw__in:checked ~ .sw__kn {
+    background: HighlightText;
+  }
+
+  .sw__in:focus-visible ~ .sw__tr {
+    outline-color: Highlight;
+  }
 }
 
 /* Reading list */

@@ -66,13 +66,18 @@ export const suspendAudio = () => {
 // play every cue 44 ms late. Each file's real length is 512 past a
 // multiple of 1024 frames. If the decoded length is a multiple of 1024
 // (nothing cut) or 576 past one (only the end cut), cut the priming here.
+// See README "Sound files" for how the files are made to that length.
 const FILE_RATE = 48_000;
 const PRIMING = 2112;
+// Resampling to the context's rate can shift the length by a few frames
+const SLACK = 8;
+const near = (a: number, b: number) => Math.abs(a - b) < SLACK;
 const dropPriming = (ac: AudioContext, b: AudioBuffer): AudioBuffer => {
   const rate = b.sampleRate / FILE_RATE;
   const r = Math.round(b.length / rate) % 1024;
-  if (r >= 8 && r <= 1016 && Math.abs(r - 576) >= 8) return b;
+  const primingLeft = near(r, 0) || near(r, 1024) || near(r, 576);
   const skip = Math.round(PRIMING * rate);
+  if (!primingLeft || b.length <= skip) return b;
   const out = ac.createBuffer(b.numberOfChannels, b.length - skip, b.sampleRate);
   for (let c = 0; c < b.numberOfChannels; c++)
     out.getChannelData(c).set(b.getChannelData(c).subarray(skip));
