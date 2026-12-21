@@ -31,11 +31,12 @@ No API keys or environment variables are needed.
 
 ```text
 index.html            HTML shell and pre-paint theme script
-index.css             Tailwind v4 entry, theme tokens and global styles
+index.css             All styles: tokens, then BEM blocks with short names
 index.tsx             React entry point
 App.tsx               App layout and state
-components/           BreathCircle (animation) and Sidebar (controls)
-public/               Static files (favicon, CNAME)
+components/           BreathCircle (lungs), Sidebar (controls), Logo
+assets/logo.svg       Header logo, made by scripts/build-logo.py
+public/               Static files (favicon, sounds, logo options)
 hooks/useBreathTimer  Breathing phase timer
 constants.ts          Protocol presets and phase labels
 types.ts              Shared types

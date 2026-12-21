@@ -11,6 +11,7 @@ import {
   BookOpen,
   X,
   ArrowUpRight,
+  Metronome,
 } from "lucide-react";
 import { Protocol } from "../types";
 import {
@@ -27,6 +28,7 @@ import {
   TimerStatus,
 } from "../hooks/useBreathTimer";
 import { TICK_SOUNDS, TickSound, previewSound, tickUrl } from "../hooks/sounds";
+import { Logo } from "./Logo";
 
 type Phase = (typeof PHASE_ORDER)[number];
 
@@ -52,32 +54,14 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-// Logo (the page's h1). The split spans are hidden from AT and the name is
-// given once as plain text so it is not read in pieces.
-export const Logo = () => (
-  <h1 className="select-none text-2xl font-medium tracking-tight">
-    <span className="sr-only">justbreath.ing</span>
-    <span aria-hidden="true">
-      justbreath<span className="text-primary">.</span>ing
-    </span>
-  </h1>
-);
-
-const creditLink = {
-  target: "_blank",
-  rel: "noreferrer",
-  className: "underline underline-offset-2",
-} as const;
+const creditLink = { target: "_blank", rel: "noreferrer" } as const;
 
 // Entrance: each section fades up a little after the one before it.
 const rise = (step: number) =>
   ({
-    className: "motion-safe:animate-rise",
+    className: "sb__s",
     style: { animationDelay: `${step * 70}ms` },
   }) as const;
-
-const sectionTitle =
-  "text-xs font-medium uppercase tracking-[0.08em] text-on-surface-dim";
 
 // "4 – 7 – 8": the non-zero phases in order
 const patternOf = (d: Protocol["durations"]) =>
@@ -85,7 +69,7 @@ const patternOf = (d: Protocol["durations"]) =>
     .filter((v) => v > 0)
     .join(" – ");
 
-// Switch (hidden native checkbox; track and knob styled via `peer-*`)
+// Switch: a native checkbox, hidden; the track and knob follow its state
 
 interface SwitchProps {
   label: string;
@@ -102,28 +86,22 @@ const Switch: React.FC<SwitchProps> = ({
   checked,
   onChange,
 }) => (
-  <label className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-on-surface/5 transition-colors">
-    <span className="text-on-surface-dim">{icon}</span>
-    <span className="flex-1 min-w-0">
-      <span className="block font-medium">{label}</span>
-      <span className="block text-sm text-on-surface-dim">{hint}</span>
+  <label className="op__r op__r--sw">
+    <span className="op__ic">{icon}</span>
+    <span className="op__tx">
+      <span className="op__lb">{label}</span>
+      <span className="op__ht">{hint}</span>
     </span>
-    <span className="relative inline-flex shrink-0 w-11 h-6">
+    <span className="sw">
       <input
         type="checkbox"
         role="switch"
-        className="sr-only peer"
+        className="sw__in"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-full transition-colors duration-200 bg-outline peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform duration-200 ease-out-expo peer-checked:translate-x-5"
-      />
+      <span aria-hidden="true" className="sw__tr" />
+      <span aria-hidden="true" className="sw__kn" />
     </span>
   </label>
 );
@@ -179,21 +157,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
 
   return (
-    <aside className="h-full w-full flex flex-col bg-surface text-on-surface">
-      {/* Header */}
-      <div className="px-5 lg:px-8 pt-5 lg:pt-7 pb-3 flex items-center justify-between gap-2 shrink-0">
-        {isDesktop ? (
-          <Logo />
-        ) : (
-          <h2 className="text-xl font-medium">Settings</h2>
-        )}
-        <div className="flex items-center -mr-2">
+    <aside className="sb">
+      {/* Header, as wide as the content below it */}
+      <div className="sb__hd">
+        <div className="sb__in sb__bar">
+        {isDesktop ? <Logo /> : <h2 className="sb__h">Settings</h2>}
+        <div className="sb__ac">
           <button
             type="button"
             onClick={toggleDarkMode}
             aria-label={darkMode ? "Use light theme" : "Use dark theme"}
             title={darkMode ? "Use light theme" : "Use dark theme"}
-            className="icon-btn"
+            className="ib"
           >
             {darkMode ? (
               <Sun size={22} aria-hidden="true" />
@@ -205,73 +180,59 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close settings"
-            className="icon-btn md:hidden"
+            className="ib sb__x"
           >
             <X size={22} aria-hidden="true" />
           </button>
         </div>
+        </div>
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="@container px-5 lg:px-8 py-4 space-y-8 w-full max-w-2xl mx-auto">
+      <div className="sb__bd">
+        <div className="sb__in sb__ct">
           {/* Protocol Selection */}
           <fieldset {...rise(0)}>
-            <legend className={`${sectionTitle} mb-3`}>Protocol</legend>
+            <legend className="sb__t">Protocol</legend>
             {/* Two columns only when the panel itself has room for them */}
-            <div className="grid grid-cols-1 @min-[34rem]:grid-cols-2 gap-2">
+            <div className="pr">
               {PROTOCOLS.map((p) => {
                 const selected = p.id === currentProtocol.id;
                 return (
                   <label
                     key={p.id}
-                    className={`relative flex flex-wrap items-center justify-between gap-x-3 min-h-14 px-4 py-2.5 rounded-xl border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
-                      selected
-                        ? "border-primary bg-primary-container text-on-primary-container"
-                        : "border-outline-subtle bg-surface-low hover:bg-primary/8"
-                    }`}
+                    className={`pr__c${selected ? " pr__c--on" : ""}`}
                   >
                     <input
                       type="radio"
                       name={`${id}-protocol`}
-                      className="sr-only"
+                      className="sr"
                       checked={selected}
                       onChange={() => onProtocolChange(p)}
                     />
-                    <span className="font-medium whitespace-nowrap">{p.name}</span>
-                    <span
-                      className={`text-sm tabular-nums whitespace-nowrap ${selected ? "" : "text-on-surface-dim"}`}
-                    >
+                    <span className="pr__n">{p.name}</span>
+                    <span className="pr__p">
                       {p.id === "custom" ? "Yours" : patternOf(p.durations)}
                     </span>
                   </label>
                 );
               })}
             </div>
-            <p className="mt-3 text-[0.95rem] leading-relaxed text-on-surface-dim">
+            <p className="sb__ds">
               {currentProtocol.description}
             </p>
           </fieldset>
 
           {/* Timing: editable only for the custom protocol */}
           {isCustom && (
-            <section
-              className="motion-safe:animate-rise"
-              aria-labelledby={`${id}-timing`}
-            >
-              <h2 id={`${id}-timing`} className={`${sectionTitle} mb-3`}>
+            <section className="sb__s" aria-labelledby={`${id}-timing`}>
+              <h2 id={`${id}-timing`} className="sb__t">
                 Your timing, in seconds
               </h2>
-              <div className="grid grid-cols-2 @min-[30rem]:grid-cols-4 gap-2">
+              <div className="tm">
                 {PHASE_ORDER.map((phase) => (
-                  <div
-                    key={phase}
-                    className="px-3 pt-2 pb-1.5 rounded-xl border border-outline-subtle bg-surface-low transition-colors focus-within:border-primary"
-                  >
-                    <label
-                      htmlFor={`${id}-${phase}`}
-                      className="block text-sm text-on-surface-dim"
-                    >
+                  <div key={phase} className="tm__f">
+                    <label htmlFor={`${id}-${phase}`} className="tm__l">
                       {phase === "holdOut" ? "Hold empty" : PHASE_LABELS[phase]}
                     </label>
                     <input
@@ -286,7 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         handleDurationInput(phase, e.target.value)
                       }
                       onBlur={() => clearDraft(phase)}
-                      className="w-full bg-transparent text-2xl font-medium tabular-nums outline-hidden"
+                      className="tm__i"
                     />
                   </div>
                 ))}
@@ -296,10 +257,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* Options */}
           <section {...rise(1)} aria-labelledby={`${id}-options`}>
-            <h2 id={`${id}-options`} className={`${sectionTitle} mb-3`}>
+            <h2 id={`${id}-options`} className="sb__t">
               Options
             </h2>
-            <div className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
+            <div className="op">
               <Switch
                 label="Loop"
                 hint="Repeats until you stop"
@@ -315,10 +276,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onChange={setEnableSound}
               />
               {enableSound && (
-                <label className="flex items-center gap-3 px-4 py-3">
-                  {/* Lines the text up with the switch rows, which have an icon */}
-                  <span className="w-5 shrink-0" aria-hidden="true" />
-                  <span className="flex-1 font-medium">Tick sound</span>
+                <label className="op__r">
+                  <span className="op__ic">
+                    <Metronome size={20} aria-hidden="true" />
+                  </span>
+                  <span className="op__tx op__lb">Tick sound</span>
                   <select
                     value={tickSound}
                     onChange={(e) => {
@@ -326,7 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       setTickSound(next);
                       previewSound(tickUrl(next));
                     }}
-                    className="rounded-lg border border-outline bg-surface-low px-3 py-2 text-on-surface"
+                    className="op__sl"
                   >
                     {TICK_SOUNDS.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -355,32 +317,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Resources */}
           {currentProtocol.resources.length > 0 && (
             <section {...rise(2)} aria-labelledby={`${id}-resources`}>
-              <h2
-                id={`${id}-resources`}
-                className={`${sectionTitle} mb-3 flex items-center gap-2`}
-              >
+              <h2 id={`${id}-resources`} className="sb__t sb__t--ic">
                 <BookOpen size={14} aria-hidden="true" /> Read more
               </h2>
-              <ul className="space-y-1">
+              <ul className="rl">
                 {currentProtocol.resources.map((r) => (
                   <li key={r.url}>
                     <a
                       href={r.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group inline-block py-1 text-[0.95rem] text-primary"
+                      className="rl__a"
                     >
-                      <span className="underline decoration-1 underline-offset-4 group-hover:decoration-2">
-                        {r.title}
-                      </span>
-                      <span className="sr-only"> (opens in a new tab)</span>
+                      <span className="rl__t">{r.title}</span>
+                      <span className="sr"> (opens in a new tab)</span>
                       {/* The no-break space keeps the icon with the last word */}
                       {"\u00a0"}
-                      <ArrowUpRight
-                        size={16}
-                        aria-hidden="true"
-                        className="inline align-[-0.15em]"
-                      />
+                      <ArrowUpRight size={16} aria-hidden="true" className="rl__ic" />
                     </a>
                   </li>
                 ))}
@@ -390,7 +343,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {/* The tick sounds are CC0, so no credit is required, but it is
               due */}
-          <p className="text-sm text-on-surface-dim">
+          <p className="sb__cr">
             Tick sounds:{" "}
             <a href="https://kenney.nl/assets/interface-sounds" {...creditLink}>
               Interface Sounds
@@ -412,13 +365,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Actions */}
-      <div className="px-5 lg:px-8 py-4 border-t border-outline-subtle shrink-0">
-        <div className="w-full max-w-2xl mx-auto flex gap-2">
-          <button
-            type="button"
-            onClick={onToggle}
-            className="btn btn-filled flex-1"
-          >
+      <div className="sb__ft">
+        <div className="sb__in sb__bar">
+          <button type="button" onClick={onToggle} className="btn btn--f">
             {isRunning ? (
               <Pause size={18} fill="currentColor" aria-hidden="true" />
             ) : (
@@ -426,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             {isRunning ? "Pause" : status === "paused" ? "Resume" : "Start"}
           </button>
-          <button type="button" onClick={onReset} className="btn btn-outlined">
+          <button type="button" onClick={onReset} className="btn btn--o">
             <RotateCcw size={18} aria-hidden="true" />
             Reset
           </button>

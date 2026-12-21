@@ -98,3 +98,14 @@ export const PHASE_LABELS: Record<PhaseType, string> = {
   exhale: "Exhale",
   holdOut: "Hold",
 };
+
+// Colour of each phase: the lungs, their glow and the dots in the phase
+// list. One turn round the colour wheel per breath: cool blue air comes in,
+// turns violet while held, leaves as warm coral, and passes through mint
+// back to blue. Each keeps the dark timer text above 4.5:1.
+export const PHASE_COLORS: Record<PhaseType, string> = {
+  inhale: "#60a5fa",
+  holdIn: "#9ba9fb",
+  exhale: "#fb8a72",
+  holdOut: "#6ee7b7",
+};

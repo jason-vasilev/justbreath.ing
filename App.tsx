@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Sidebar, Logo } from "./components/Sidebar";
+import { Sidebar } from "./components/Sidebar";
+import { Logo } from "./components/Logo";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
 import { DEFAULT_TICK, TickSound, isTickSound } from "./hooks/sounds";
@@ -10,11 +11,11 @@ import {
   clampDuration,
   PHASE_ORDER,
   PHASE_LABELS,
+  PHASE_COLORS,
 } from "./constants";
-import { PhaseType } from "./types";
 
 const STORAGE_KEY = "breathflow-settings";
-// Matches Tailwind's md breakpoint, where the drawer becomes a static panel
+// Where the drawer becomes a static panel; keep in step with index.css
 const DESKTOP_QUERY = "(min-width: 768px)";
 const DRAWER_ID = "settings-drawer";
 const MAIN_ID = "breath-main";
@@ -24,7 +25,7 @@ const MAX_LEFT_W = 80;
 const LEFT_W_STEP = 2;
 // The settings panel never gets narrower than this on desktop, so its
 // cards and switches keep their text on one line. Keep in step with the
-// md:w-[min(...)] class on <main>.
+// width of .app__mn in index.css.
 const SIDEBAR_MIN_REM = 24;
 // Widest the left panel can be in this window, in percent
 const maxLeftW = () => {
@@ -36,13 +37,6 @@ const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 const CUSTOM_PROTOCOL = PROTOCOLS.find((p) => p.id === "custom")!;
 const PHASE_KEYS = PHASE_ORDER;
-// Static class names so Tailwind can find them
-const PHASE_DOT: Record<PhaseType, string> = {
-  inhale: "bg-phase-inhale",
-  holdIn: "bg-phase-holdIn",
-  exhale: "bg-phase-exhale",
-  holdOut: "bg-phase-holdOut",
-};
 // Keys that already act on the focused control, so Space is left to them
 const SPACE_TARGETS =
   'button, a, input, select, textarea, summary, [role="separator"], [contenteditable]';
@@ -163,7 +157,7 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
         "content",
-        getComputedStyle(root).getPropertyValue("--color-surface").trim(),
+        getComputedStyle(root).getPropertyValue("--s").trim(),
       );
   }, [
     currentProtocol.id,
@@ -275,7 +269,8 @@ export default function App() {
   }, [status]);
 
   // Dragging Logic: write --left-w on each move, commit to state (and storage)
-  // on pointer-up. touch-none on the handle stops touch drags from scrolling.
+  // on pointer-up. touch-action: none on the handle stops touch drags from
+  // scrolling.
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Primary button / first touch only
     if (!e.isPrimary || e.button !== 0) return;
@@ -352,12 +347,9 @@ export default function App() {
   );
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col md:flex-row bg-surface text-on-surface">
-      {/* Mobile Header (Hidden on tablet/desktop) */}
-      <header
-        inert={isMobileDrawerOpen}
-        className="md:hidden pl-5 pr-3 py-2 flex justify-between items-center bg-surface border-b border-outline-subtle shrink-0"
-      >
+    <div className="app">
+      {/* Mobile header (hidden on tablet and desktop) */}
+      <header inert={isMobileDrawerOpen} className="app__hd">
         {/* On desktop the settings panel shows the logo, so there is one h1 */}
         {!isDesktop && <Logo />}
         <button
@@ -367,29 +359,26 @@ export default function App() {
           aria-label={sidebarOpen ? "Close settings" : "Open settings"}
           aria-expanded={sidebarOpen}
           aria-controls={DRAWER_ID}
-          className="icon-btn"
+          className="ib"
         >
           <SlidersHorizontal aria-hidden="true" />
         </button>
       </header>
 
-      {/* Main Content Area (Animation) - Dynamic Width */}
+      {/* The lungs, in a panel whose width the handle sets */}
       <main
         ref={mainRef}
         id={MAIN_ID}
         inert={isMobileDrawerOpen}
-        className="relative isolate flex flex-col items-center justify-center p-4 lg:p-10 flex-1 min-h-0 md:flex-none md:h-full w-full md:w-[min(var(--left-w),calc(100%-24rem))] order-2 md:order-1 overflow-hidden"
+        className="app__mn"
         style={{ "--left-w": `${leftPanelWidth}%` } as React.CSSProperties}
       >
         {/* Backdrop: a soft primary glow that drifts slowly */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 pointer-events-none motion-safe:animate-drift bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_14%,transparent),transparent)]"
-        />
+        <div aria-hidden="true" className="app__bg" />
 
-        {/* The circle takes the free space, so the strip below never covers it */}
-        <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-          <div className="transform scale-75 md:scale-90 lg:scale-100 xl:scale-110 transition-transform duration-500 motion-safe:animate-fade-scale">
+        {/* The lungs take the free space, so the strip below never covers them */}
+        <div className="app__st">
+          <div className="app__sc">
             <BreathCircle
               phase={phase}
               phaseKey={phaseKey}
@@ -405,52 +394,43 @@ export default function App() {
 
         {/* Session strip: the phases of this protocol, with the current one lit.
             Hidden on very short screens (phone in landscape), where the
-            circle needs all the room. */}
-        <div className="shrink-0 flex flex-col items-center gap-3 pointer-events-none [@media(max-height:560px)]:hidden">
-          <ol
-            aria-label={`${currentProtocol.name} phases`}
-            className="flex flex-wrap justify-center gap-1.5"
-          >
+            lungs need all the room. */}
+        <div className="ph">
+          <ol aria-label={`${currentProtocol.name} phases`} className="ph__ls">
             {activePhases.map((p) => {
               const current = inSession && p === phase;
               return (
                 <li
                   key={p}
                   aria-current={current ? "step" : undefined}
-                  className={`flex items-center gap-2 h-8 pl-2.5 pr-3 rounded-full border text-sm transition-colors duration-300 ${
-                    current
-                      ? "border-transparent bg-surface-high text-on-surface font-medium"
-                      : "border-outline-subtle text-on-surface-dim"
-                  }`}
+                  className={`ph__it${current ? " ph__it--on" : ""}`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`size-2 rounded-full transition-opacity duration-300 ${PHASE_DOT[p]} ${current ? "" : "opacity-50"}`}
+                    className="ph__dt"
+                    style={{ background: PHASE_COLORS[p] }}
                   />
                   {PHASE_LABELS[p]}
-                  <span className="tabular-nums">
-                    {currentProtocol.durations[p]}s
-                  </span>
+                  <span className="ph__s">{currentProtocol.durations[p]}s</span>
                 </li>
               );
             })}
           </ol>
-          <p className="h-5 text-sm text-on-surface-dim text-center">
+          <p className="ph__nt">
             {cycles > 0 ? (
               `${cycles} ${cycles === 1 ? "cycle" : "cycles"} done`
             ) : inSession ? null : (
               <>
                 Tap the lungs
-                <span className="hidden md:inline"> or press Space</span> to
-                begin
+                <span className="ph__kb"> or press Space</span> to begin
               </>
             )}
           </p>
         </div>
       </main>
 
-      {/* Draggable Handle (Desktop Only). The ::before pseudo-element widens
-          the hit area to 20px without changing the visual. */}
+      {/* Resize handle (desktop only). Its ::before widens the hit area to
+          20px without changing how it looks. */}
       <div
         ref={handleRef}
         role="separator"
@@ -461,14 +441,14 @@ export default function App() {
         aria-valuemin={MIN_LEFT_W}
         aria-valuemax={Math.round(maxLeftW())}
         tabIndex={0}
-        className="group relative hidden md:flex items-center justify-center w-px z-50 cursor-col-resize touch-none before:absolute before:inset-y-0 before:-inset-x-2.5 bg-outline-subtle hover:bg-primary active:bg-primary transition-colors order-1"
+        className="app__rs"
         onPointerDown={handlePointerDown}
         onKeyDown={handleSeparatorKeyDown}
       >
-        <div className="absolute left-1/2 -translate-x-1/2 h-10 w-1.5 rounded-full bg-outline-subtle group-hover:bg-primary group-active:bg-primary transition-colors" />
+        <div className="app__gr" />
       </div>
 
-      {/* Sidebar / Drawer - Takes remaining space */}
+      {/* Settings: a drawer on mobile, the rest of the width on desktop */}
       <div
         ref={drawerRef}
         id={DRAWER_ID}
@@ -478,14 +458,7 @@ export default function App() {
         role={isMobileDrawerOpen ? "dialog" : undefined}
         aria-modal={isMobileDrawerOpen ? true : undefined}
         aria-label={isMobileDrawerOpen ? "Settings" : undefined}
-        className={`
-            fixed md:static inset-y-0 right-0 z-[60] md:z-auto outline-hidden
-            w-[min(88vw,26rem)] md:w-auto md:flex-1 md:min-w-0
-            transform transition-transform duration-300 ease-out-expo motion-reduce:transition-none
-            ${sidebarOpen ? "translate-x-0" : "translate-x-full md:translate-x-0"}
-            bg-surface border-l border-outline-subtle md:border-l-0
-            order-1 md:order-2 h-full flex flex-col
-        `}
+        className={`app__dr${sidebarOpen ? " app__dr--open" : ""}`}
       >
         <Sidebar
           currentProtocol={currentProtocol}
@@ -509,12 +482,9 @@ export default function App() {
         />
       </div>
 
-      {/* Overlay for mobile sidebar */}
+      {/* Overlay behind the mobile drawer */}
       {isMobileDrawerOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[55]"
-          onClick={() => setSidebarOpen(false)}
-        />
+        <div className="app__ov" onClick={() => setSidebarOpen(false)} />
       )}
     </div>
   );
