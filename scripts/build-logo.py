@@ -117,6 +117,8 @@ def layout():
             on_i = (x + cx, cy)
             dot = {"r": r, "rest": rest, "on_i": on_i}
             name = "dotlessi"
+        elif ch == "j":
+            name = "uni0237"  # dotless j: the i keeps the only dot
         else:
             name = glyph(font, ch)
         b = BoundsPen(gs)
@@ -130,7 +132,7 @@ def layout():
 def svg_paths(parts, y0):
     d = []
     for name, font, x in parts:
-        pen = SVGPathPen(font.getGlyphSet(), ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+        pen = SVGPathPen(font.getGlyphSet(), ntos=lambda v: f"{round(v)}")
         font.getGlyphSet()[name].draw(TransformPen(pen, (1, 0, 0, -1, x, y0)))
         d.append(pen.getCommands())
     return " ".join(d)
@@ -159,6 +161,32 @@ def flight(p0, p1, apex, ease=None):
         return u
 
     return t, (lambda s: (x0 + (x1 - x0) * frac(s), y0 + vy * s - G * s * s / 2)), (lambda s: vy - G * s)
+
+
+def simplify(frames, tol=1.5, stol=0.01):
+    """Drop frames that the browser's straight-line blend between their
+    neighbours already draws within tol font units (stol for scale)."""
+    out = [frames[0]]
+    i = 0
+    while i < len(frames) - 1:
+        j = i + 1
+        # Reach as far ahead as every skipped frame still fits the line
+        while j + 1 < len(frames):
+            a, b = frames[i], frames[j + 1]
+            ok = True
+            for f in frames[i + 1:j + 1]:
+                k = (f[0] - a[0]) / ((b[0] - a[0]) or 1)
+                lerp = [a[n] + (b[n] - a[n]) * k for n in range(1, 5)]
+                if (abs(lerp[0] - f[1]) > tol or abs(lerp[1] - f[2]) > tol
+                        or abs(lerp[2] - f[3]) > stol or abs(lerp[3] - f[4]) > stol):
+                    ok = False
+                    break
+            if not ok:
+                break
+            j += 1
+        out.append(frames[j])
+        i = j
+    return out
 
 
 class Timeline:
@@ -229,16 +257,21 @@ class Timeline:
         total = self.t
         # Offsets from the dot's place on the "i", where the circle is drawn
         rx, ry = self.dot["on_i"]
+        frames = simplify(self.frames)
+        scaled = [abs(f[3] - 1) > 0.005 or abs(f[4] - 1) > 0.005 for f in frames]
         lines, last = [], None
-        for t, x, y, sx, sy in self.frames:
+        for i, (t, x, y, sx, sy) in enumerate(frames):
             pct = f"{100 * t / total:.3f}".rstrip("0").rstrip(".")
-            tr = f"translate({x - rx:.1f}px,{-(y - ry):.1f}px)"
-            if abs(sx - 1) > 0.005 or abs(sy - 1) > 0.005:
-                tr += f" scale({sx:.3f},{sy:.3f})"
             if pct == last:
                 continue
             last = pct
-            lines.append(f"{pct}%{{transform:{tr}}}")
+            # The translate and scale properties are keyed apart, so give
+            # scale wherever it is or is next to a squashed frame
+            tr = f"translate:{x - rx:.0f}px {-(y - ry):.0f}px".replace("-0px", "0").replace(" 0px", " 0")
+            near = scaled[max(0, i - 1):i + 2]
+            if any(near):
+                tr += f";scale:{sx:.2f} {sy:.2f}".replace("0.", ".")
+            lines.append(f"{pct}%{{{tr}}}")
         return total, "".join(lines)
 
 
@@ -276,19 +309,21 @@ def wordmark(animated):
     # can skip painting a shape that a still animation has moved far from
     # where it is drawn.
     rx, ry = dot["on_i"] if animated else dot["rest"]
-    cls = ' class="dot"' if animated else ""
+    cls = ' class="lo__d"' if animated else ""
     circle = f'<circle{cls} cx="{rx:.1f}" cy="{y0 - ry:.1f}" r="{dot["r"]:.1f}"/>'
     style = ""
     if animated:
         total, frames = build_animation(dot).keyframes(y0)
         sx, sy = dot["rest"]
         style = (
-            "<style>.dot{transform-box:fill-box;transform-origin:50% 100%;"
-            f"animation:drop {total:.2f}s linear infinite}}"
-            f"@keyframes drop{{{frames}}}"
+            # The squash is taken from the bottom of the dot. A fixed origin,
+            # not transform-box:fill-box, which made Chrome skip painting it.
+            f"<style>.lo__d{{transform-origin:{rx:.0f}px {y0 - ry + dot['r']:.0f}px;"
+            f"animation:lo-drop {total:.2f}s linear infinite}}"
+            f"@keyframes lo-drop{{{frames}}}"
             # Without motion, show the dot as the full stop
-            "@media (prefers-reduced-motion:reduce){.dot{animation:none;"
-            f"transform:translate({sx - rx:.1f}px,{-(sy - ry):.1f}px)}}}}</style>"
+            "@media (prefers-reduced-motion:reduce){.lo__d{animation:none;"
+            f"translate:{sx - rx:.0f}px {-(sy - ry):.0f}px}}}}</style>"
         )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" '
@@ -318,11 +353,15 @@ def write_page_section(fill):
     """Replace section A of the logo options page with the current logo."""
     page = OUT / "index.html"
     html = page.read_text()
-    still, moving, ic = wordmark(False), wordmark(True), icon(fill)
+    still, ic = wordmark(False), icon(fill)
+    # The moving logo as an image: inlined twice on this page, Chrome
+    # sometimes skipped painting its dot. Inverted on the dark panel.
+    moving = '<img src="a-swell-animated.svg" alt="justbreath.ing" style="width:100%{}">'
 
     def panel(cls):
+        inv = ";filter:invert(.9)" if cls == "dark" else ""
         return (
-            f'<div class="{cls}"><div class="big">{moving}</div>'
+            f'<div class="{cls}"><div class="big">{moving.format(inv)}</div>'
             f'<div class="row"><div class="sm">{still}</div>'
             f'<span class="i64">{ic}</span><span class="i32">{ic}</span>'
             f'<span class="i16">{ic}</span></div></div>'
@@ -348,4 +387,7 @@ if __name__ == "__main__":
     (OUT / "a-swell-animated.svg").write_text(wordmark(True))
     (OUT / "a-swell-icon.svg").write_text(icon(fill))
     write_page_section(fill)
+    # The app's header logo, inlined so it takes the text colour
+    (ROOT / "assets").mkdir(exist_ok=True)
+    (ROOT / "assets" / "logo.svg").write_text(wordmark(True))
     print("Wrote a-swell.svg, a-swell-animated.svg, a-swell-icon.svg and the page section")
