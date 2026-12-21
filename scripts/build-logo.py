@@ -387,6 +387,8 @@ if __name__ == "__main__":
     (OUT / "a-swell-animated.svg").write_text(wordmark(True))
     (OUT / "a-swell-icon.svg").write_text(icon(fill))
     write_page_section(fill)
+    # The browser tab icon: the five bars
+    (ROOT / "public" / "favicon.svg").write_text(icon(fill))
     # The app's header logo, inlined so it takes the text colour
     (ROOT / "assets").mkdir(exist_ok=True)
     (ROOT / "assets" / "logo.svg").write_text(wordmark(True))

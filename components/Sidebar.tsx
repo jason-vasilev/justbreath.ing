@@ -133,7 +133,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // rejected without the field jumping back
   const [drafts, setDrafts] = useState<Partial<Record<Phase, string>>>({});
 
-
   // Commit finite values fitted into the allowed range; skip empty and NaN
   const handleDurationInput = (phase: Phase, raw: string) => {
     const value = raw.trim() === "" ? NaN : Number(raw);
@@ -161,30 +160,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Header, as wide as the content below it */}
       <div className="sb__hd">
         <div className="sb__in sb__bar">
-        {isDesktop ? <Logo /> : <h2 className="sb__h">Settings</h2>}
-        <div className="sb__ac">
-          <button
-            type="button"
-            onClick={toggleDarkMode}
-            aria-label={darkMode ? "Use light theme" : "Use dark theme"}
-            title={darkMode ? "Use light theme" : "Use dark theme"}
-            className="ib"
-          >
-            {darkMode ? (
-              <Sun size={22} aria-hidden="true" />
-            ) : (
-              <Moon size={22} aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            aria-label="Close settings"
-            className="ib sb__x"
-          >
-            <X size={22} aria-hidden="true" />
-          </button>
-        </div>
+          {isDesktop ? <Logo /> : <h2 className="sb__h">Settings</h2>}
+          <div className="sb__ac">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label={darkMode ? "Use light theme" : "Use dark theme"}
+              title={darkMode ? "Use light theme" : "Use dark theme"}
+              className="ib"
+            >
+              {darkMode ? (
+                <Sun size={22} aria-hidden="true" />
+              ) : (
+                <Moon size={22} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close settings"
+              className="ib sb__x"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -218,9 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 );
               })}
             </div>
-            <p className="sb__ds">
-              {currentProtocol.description}
-            </p>
+            <p className="sb__ds">{currentProtocol.description}</p>
           </fieldset>
 
           {/* Timing: editable only for the custom protocol */}
@@ -276,12 +273,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onChange={setEnableSound}
               />
               {enableSound && (
-                <label className="op__r">
+                // A div, not a label, so the credit link is not part of
+                // the select's name
+                <div className="op__r">
                   <span className="op__ic">
                     <Metronome size={20} aria-hidden="true" />
                   </span>
-                  <span className="op__tx op__lb">Tick sound</span>
+                  <span className="op__tx">
+                    <label htmlFor={`${id}-tick`} className="op__lb">
+                      Tick sound
+                    </label>
+                    <span className="op__ht">
+                      <a
+                        href="https://kenney.nl/assets/interface-sounds"
+                        className="op__a"
+                        {...creditLink}
+                      >
+                        By Kenney
+                      </a>
+                      , licensed under CC0
+                    </span>
+                  </span>
                   <select
+                    id={`${id}-tick`}
                     value={tickSound}
                     onChange={(e) => {
                       const next = e.target.value as TickSound;
@@ -296,7 +310,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </option>
                     ))}
                   </select>
-                </label>
+                </div>
               )}
               {/* Hidden where vibration can't work, such as on iPhones */}
               {CAN_VIBRATE && (
@@ -333,7 +347,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <span className="sr"> (opens in a new tab)</span>
                       {/* The no-break space keeps the icon with the last word */}
                       {"\u00a0"}
-                      <ArrowUpRight size={16} aria-hidden="true" className="rl__ic" />
+                      <ArrowUpRight
+                        size={16}
+                        aria-hidden="true"
+                        className="rl__ic"
+                      />
                     </a>
                   </li>
                 ))}
@@ -346,11 +364,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <p className="sb__cr">
             Tick sounds:{" "}
             <a href="https://kenney.nl/assets/interface-sounds" {...creditLink}>
-              Interface Sounds
-            </a>{" "}
-            by{" "}
-            <a href="https://kenney.nl" {...creditLink}>
-              Kenney
+              Interface Sounds by Kenney
             </a>
             , licensed{" "}
             <a

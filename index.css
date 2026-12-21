@@ -767,6 +767,11 @@ label,
   font-size: 0.875rem;
 }
 
+.op__a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .op__sl {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--ol);
