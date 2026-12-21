@@ -358,23 +358,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </ul>
             </section>
           )}
-
-          {/* The tick sounds are CC0, so no credit is required, but it is
-              due */}
-          <p className="sb__cr">
-            Tick sounds:{" "}
-            <a href="https://kenney.nl/assets/interface-sounds" {...creditLink}>
-              Interface Sounds by Kenney
-            </a>
-            , licensed{" "}
-            <a
-              href="https://creativecommons.org/publicdomain/zero/1.0/"
-              {...creditLink}
-            >
-              CC0
-            </a>
-            .
-          </p>
         </div>
       </div>
 

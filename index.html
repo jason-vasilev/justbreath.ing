@@ -3,11 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>justbreath.ing · Guided breathing timer</title>
+    <title>Box Breathing &amp; 4-7-8 Breathing Timer, Free | justbreath.ing</title>
     <meta
       name="description"
-      content="A free guided breathing timer. Follow box breathing, 4-7-8, coherent breathing or your own timings."
+      content="Free guided breathing timer with voice cues. Follow box breathing (4-4-4-4), 4-7-8 relaxation or coherent breathing, or set your own timing. No sign-up."
     />
+    <link rel="canonical" href="https://www.justbreath.ing/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="justbreath.ing" />
+    <meta property="og:url" content="https://www.justbreath.ing/" />
+    <meta property="og:title" content="Box Breathing &amp; 4-7-8 Breathing Timer, Free" />
+    <meta
+      property="og:description"
+      content="A guided breathing timer with animated lungs and voice cues. Box breathing, 4-7-8, coherent breathing or your own timing."
+    />
+    <meta name="twitter:card" content="summary" />
+    <!-- What the app is, for search engines and answer engines -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "justbreath.ing",
+        "url": "https://www.justbreath.ing/",
+        "description": "A free guided breathing timer. Animated lungs and voice cues lead each inhale, hold and exhale.",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Box breathing: inhale 4 s, hold 4 s, exhale 4 s, hold 4 s",
+          "4-7-8 breathing: inhale 4 s, hold 7 s, exhale 8 s",
+          "Coherent breathing: inhale 6 s, exhale 6 s",
+          "Custom timing for each phase",
+          "Voice cues, ticks and vibration",
+          "Light and dark theme"
+        ]
+      }
+    </script>
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7fafe" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -34,7 +67,20 @@
   </head>
   <body>
     <div id="root"></div>
-    <noscript>This breathing timer needs JavaScript to run.</noscript>
+    <!-- Shown without JavaScript, and read by crawlers that do not run it -->
+    <noscript>
+      <h1>justbreath.ing: a free guided breathing timer</h1>
+      <p>
+        Animated lungs and voice cues lead each inhale, hold and exhale. The
+        timer needs JavaScript to run.
+      </p>
+      <ul>
+        <li>Box breathing: inhale, hold, exhale and hold for 4 seconds each. Used to reduce stress and sharpen focus.</li>
+        <li>4-7-8 breathing: inhale for 4 seconds, hold for 7, exhale for 8. Used to fall asleep and ease anxiety.</li>
+        <li>Coherent breathing: inhale and exhale for 6 seconds each, about 5 breaths a minute.</li>
+        <li>Custom: set your own time for each phase.</li>
+      </ul>
+    </noscript>
     <script type="module" src="/index.tsx"></script>
     <!-- Page view counts (GoatCounter: no cookies, no personal data) -->
     <script
