@@ -1,242 +1,1126 @@
-/* Tailwind v4 entry point. Source detection is limited to app files
-   so dist/ is never scanned. */
-@import "tailwindcss" source(none);
+/* justbreath.ing styles, in BEM with short names.
+   Blocks: app (layout), ph (phase strip), bc (breathing lungs), lo (logo),
+   sb (settings panel), pr (protocols), tm (timing), op (options),
+   sw (switch), rl (reading list), btn and ib (buttons), sr (screen
+   reader only). */
 
-@source "./*.{ts,tsx}";
-@source "./components";
-@source "./hooks";
-
-/* Theme is set by data-theme on <html> (see index.html and App.tsx). */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
-/* Material 3 tokens shared with wandomize.me. Utilities read the variables,
-   so the dark block below re-colors everything without `dark:` classes. */
-@theme {
-  --font-sans:
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-
-  --color-primary: #7e22ce;
-  --color-on-primary: #ffffff;
-  /* Filled buttons. Apart from primary, so white text keeps 4.5:1 in the
-     dark theme, where primary itself is too light for it. */
-  --color-primary-fill: #7e22ce;
-  --color-primary-fill-hover: #6b1fb0;
-  --color-primary-fill-active: #5b1a96;
-  --color-primary-container: #eed6ff;
-  --color-on-primary-container: #2a0a52;
-  --color-surface: #fbf7fe;
-  --color-surface-low: #ffffff;
-  --color-surface-high: #ece6f0;
-  --color-on-surface: #1d1b20;
-  --color-on-surface-dim: #49454f;
-  --color-outline: #79747e;
-  --color-outline-subtle: #cac4d0;
-  --color-focus: #7e22ce;
-  --color-error: #b3261e;
-
-  /* Fixed colors: the same in both themes. */
-  --color-ink: #1d1b20; /* text on the lungs */
-  --color-lung-idle: #dbb8ff;
-  --color-phase-inhale: #34d399;
-  --color-phase-holdIn: #fbbf24;
-  --color-phase-exhale: #60a5fa;
-  --color-phase-holdOut: #a78bfa;
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --animate-fade-scale: fadeScale 0.6s var(--ease-out-expo) both;
-  --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  --animate-rise: rise 0.7s var(--ease-out-expo) both;
-  --animate-drift: drift 18s ease-in-out infinite alternate;
-
-  @keyframes fadeScale {
-    0% {
-      opacity: 0;
-      transform: scale(0.9) translateY(10px);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-    }
-  }
-
-  @keyframes pulse {
-    50% {
-      opacity: 0.5;
-    }
-  }
-
-  /* Entrance: sections fade up in turn (delay set with --rise-delay). */
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Slow drift of the backdrop glow behind the lungs. */
-  @keyframes drift {
-    0% {
-      transform: translate3d(-4%, -3%, 0) scale(1);
-    }
-    100% {
-      transform: translate3d(4%, 3%, 0) scale(1.12);
-    }
-  }
-}
-
+/* Tokens. The theme is set by data-theme on <html> (index.html, App.tsx). */
 :root {
   color-scheme: light;
+  --p: #0364b4; /* primary: links, accents */
+  --on-p: #fff;
+  /* Filled buttons, apart from primary so white text keeps 4.5:1 in the
+     dark theme, where primary itself is too light for it */
+  --pf: #0364b4;
+  --pf-h: #01569c;
+  --pf-a: #014b8a;
+  --pc: #d3e7fe; /* primary container: the selected protocol */
+  --on-pc: #00274c;
+  --s: #f7fafe; /* surfaces */
+  --s-lo: #fff;
+  --s-hi: #e4eaf2;
+  --on-s: #171b1f;
+  --on-s-d: #484e55;
+  --ol: #747b83; /* outlines */
+  --ol-s: #c5cbd2;
+  --fc: #0364b4; /* focus ring */
+  /* The same in both themes */
+  --ink: #1d1b20; /* text on the lungs */
+  --lung: #a5cffe; /* lungs when idle or paused */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-
-  --color-primary: #b14bf4;
-  --color-on-primary: #ffffff;
-  --color-primary-fill: #8a2be2;
-  --color-primary-fill-hover: #9333ea;
-  --color-primary-fill-active: #9a3eec;
-  --color-primary-container: #4b148a;
-  --color-on-primary-container: #eed6ff;
-  --color-surface: #141218;
-  --color-surface-low: #1d1b20;
-  --color-surface-high: #2b2930;
-  --color-on-surface: #e6e0e9;
-  --color-on-surface-dim: #cac4d0;
-  --color-outline: #938f99;
-  --color-outline-subtle: #49454f;
-  --color-focus: #eed6ff;
-  --color-error: #f2b8b5;
+  --p: #77b5fb;
+  --pf-h: #136dbf;
+  --pf-a: #1c73c5;
+  --pc: #123961;
+  --on-pc: #d2e7ff;
+  --s: #0c1014;
+  --s-lo: #15191d;
+  --s-hi: #23272b;
+  --on-s: #e1e5ea;
+  --on-s-d: #bbc2c9;
+  --ol: #878d93;
+  --ol-s: #43484e;
+  --fc: #c7e1fe;
 }
 
-@layer base {
-  html,
-  body {
-    margin: 0;
-    background: var(--color-surface);
-    color: var(--color-on-surface);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    overflow: hidden;
-  }
+/* Reset */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
 
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
-    cursor: pointer;
-  }
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--s);
+  color: var(--on-s);
+  font-family:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
 
-  button,
-  a,
-  label,
-  [role="separator"] {
-    -webkit-tap-highlight-color: transparent;
-  }
+h1,
+h2 {
+  font: inherit;
+}
 
-  /* One focus style for every control. */
-  :focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+}
 
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
+button {
+  cursor: pointer;
+}
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
+ol,
+ul {
+  list-style: none;
+}
 
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-outline-subtle);
-    border-radius: 4px;
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+button,
+a,
+label,
+[role="separator"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One focus style for every control */
+:focus-visible {
+  outline: 2px solid var(--fc);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ol-s);
+  border-radius: 4px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Layout: the lungs on one side, the settings on the other. Below 768px the
+   settings are a drawer. */
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app__hd {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--ol-s);
+}
+
+.app__mn {
+  position: relative;
+  isolation: isolate;
+  order: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+/* A soft primary glow that drifts slowly */
+.app__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--p) 14%, transparent),
+    transparent
+  );
+}
+
+/* The lungs take the free space, so the phase strip never covers them */
+.app__st {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.app__sc {
+  scale: 0.75;
+  transition: scale 0.5s;
+}
+
+/* Resize handle; ::before widens the hit area to 20px */
+.app__rs {
+  position: relative;
+  z-index: 50;
+  order: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 1px;
+  background: var(--ol-s);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color 0.15s;
+}
+
+.app__rs::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.625rem;
+}
+
+.app__gr {
+  position: absolute;
+  left: 50%;
+  width: 0.375rem;
+  height: 2.5rem;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: var(--ol-s);
+  transition: background-color 0.15s;
+}
+
+.app__rs:hover,
+.app__rs:active,
+.app__rs:focus-visible,
+.app__rs:hover .app__gr,
+.app__rs:active .app__gr,
+.app__rs:focus-visible .app__gr {
+  background: var(--p);
+}
+
+.app__dr {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 60;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(88vw, 26rem);
+  height: 100%;
+  border-left: 1px solid var(--ol-s);
+  background: var(--s);
+  outline: none;
+  transform: translateX(100%);
+  transition: transform 0.3s var(--ease);
+}
+
+.app__dr--open {
+  transform: none;
+}
+
+.app__ov {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgb(0 0 0 / 0.5);
+}
+
+/* Phase strip: the phases of the protocol, the current one lit */
+.ph {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.ph__ls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.ph__it {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border: 1px solid var(--ol-s);
+  border-radius: 999px;
+  color: var(--on-s-d);
+  font-size: 0.875rem;
+  transition:
+    color 0.3s,
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+.ph__it--on {
+  border-color: transparent;
+  background: var(--s-hi);
+  color: var(--on-s);
+  font-weight: 500;
+}
+
+.ph__dt {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  opacity: 0.5;
+  transition: opacity 0.3s;
+}
+
+.ph__it--on .ph__dt {
+  opacity: 1;
+}
+
+.ph__s {
+  font-variant-numeric: tabular-nums;
+}
+
+.ph__nt {
+  height: 1.25rem;
+  color: var(--on-s-d);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.ph__kb {
+  display: none;
+}
+
+/* Hidden on very short screens (phone in landscape) */
+@media (max-height: 560px) {
+  .ph {
+    display: none;
   }
 }
 
-@layer components {
-  /* Pill buttons with Material state layers, as on wandomize.me. */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 3rem;
-    padding: 0 1.5rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    color: var(--color-primary);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      transform 0.15s;
+/* Breathing lungs: outlines, glow, lungs and trachea in 300px layers, with
+   the button on top */
+.bc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+}
+
+.bc__l,
+.bc__gw {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Scaled about (100, 60) of the 200-unit drawing, near the top of the
+   lungs, so they grow mostly down and out. Keep in step with FULL_OUTLINE
+   in components/BreathCircle.tsx. */
+.bc__lg {
+  transform-origin: 50% 30%;
+  filter: drop-shadow(0 10px 20px rgb(0 0 0 / 0.2));
+  will-change: transform;
+}
+
+.bc__lg svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bc__sh {
+  fill: var(--fill);
+  transition: fill 0.5s;
+}
+
+.bc__fs {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.16;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.bc__tr,
+.bc__br,
+.bc__rg {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bc__tr {
+  stroke: var(--fill);
+  transition: stroke 0.5s;
+}
+
+.bc__br {
+  stroke: #fff;
+  stroke-opacity: 0.5;
+}
+
+.bc__rg {
+  stroke: #fff;
+  stroke-opacity: 0.45;
+  stroke-width: 1.4;
+}
+
+.bc__ol path {
+  fill: none;
+  stroke: var(--ol);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 3 3;
+}
+
+/* Paused: hidden but kept, so its animation stays attached */
+.bc__gw--off {
+  opacity: 0;
+}
+
+.bc__gw--off .bc__gl {
+  animation-play-state: paused;
+}
+
+.bc__gl {
+  position: absolute;
+  inset: -11rem;
+  opacity: 0.6;
+}
+
+.bc__gl--hold {
+  animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.bc__g {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.bc__g--on {
+  opacity: 1;
+}
+
+.bc__bt {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 16rem;
+  height: 16rem;
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background-color 0.15s;
+}
+
+.bc__bt:hover {
+  background: color-mix(in srgb, var(--on-s) 5%, transparent);
+}
+
+.bc__bt:focus-visible {
+  outline-offset: 4px;
+}
+
+.bc__lb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3.5rem;
+  overflow: hidden;
+}
+
+.bc__tx {
+  display: block;
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 2.5rem;
+  letter-spacing: 0.025em;
+}
+
+.bc__tx--sm {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+}
+
+.bc__n {
+  margin-top: 0.5rem;
+  font-size: 3.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: text-shadow 0.5s;
+}
+
+/* Logo. The falling dot is in the primary colour. Its animation is in the
+   logo's own <style>, made by scripts/build-logo.py. */
+.lo {
+  color: var(--on-s);
+  line-height: 0;
+  user-select: none;
+}
+
+.lo__m svg {
+  width: auto;
+  height: 2.25rem;
+}
+
+.lo__d {
+  fill: var(--p);
+}
+
+/* Settings panel. Header, content and footer share one centred width. */
+.sb {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.sb__hd,
+.sb__bd,
+.sb__ft {
+  padding: 1rem 1.25rem;
+}
+
+.sb__hd {
+  flex-shrink: 0;
+  padding-top: 1.25rem;
+  padding-bottom: 0.75rem;
+}
+
+.sb__bd {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sb__ft {
+  flex-shrink: 0;
+  border-top: 1px solid var(--ol-s);
+}
+
+.sb__in {
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.sb__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sb__h {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+.sb__ac {
+  display: flex;
+  align-items: center;
+  margin-right: -0.5rem;
+}
+
+/* Cards and columns follow the panel's own width */
+.sb__ct {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.sb__t {
+  margin-bottom: 0.75rem;
+  color: var(--on-s-d);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sb__t--ic {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sb__ds {
+  margin-top: 0.75rem;
+  color: var(--on-s-d);
+  font-size: 0.95rem;
+  line-height: 1.625;
+}
+
+/* Protocols */
+.pr {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pr__c {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--ol-s);
+  border-radius: 0.75rem;
+  background: var(--s-lo);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.pr__c:hover {
+  background: color-mix(in srgb, var(--p) 8%, var(--s-lo));
+}
+
+.pr__c:has(:focus-visible) {
+  outline: 2px solid var(--fc);
+  outline-offset: 2px;
+}
+
+.pr__c--on,
+.pr__c--on:hover {
+  border-color: var(--p);
+  background: var(--pc);
+  color: var(--on-pc);
+}
+
+.pr__n {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pr__p {
+  color: var(--on-s-d);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pr__c--on .pr__p {
+  color: inherit;
+}
+
+/* Timing */
+.tm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* The full outline colour: this border is the only sign of a text field,
+   so it needs 3:1 against the surface */
+.tm__f {
+  padding: 0.5rem 0.75rem 0.375rem;
+  border: 1px solid var(--ol);
+  border-radius: 0.75rem;
+  background: var(--s-lo);
+  transition: border-color 0.15s;
+}
+
+.tm__f:focus-within {
+  border-color: var(--p);
+}
+
+.tm__l {
+  display: block;
+  color: var(--on-s-d);
+  font-size: 0.875rem;
+}
+
+.tm__i {
+  width: 100%;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The field's border shows focus instead */
+.tm__i:focus-visible {
+  outline-color: transparent;
+}
+
+@container (min-width: 30rem) {
+  .tm {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@container (min-width: 34rem) {
+  .pr {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Options */
+.op {
+  overflow: hidden;
+  border: 1px solid var(--ol-s);
+  border-radius: 0.75rem;
+  background: var(--s-lo);
+}
+
+.op__r {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.op__r + .op__r {
+  border-top: 1px solid var(--ol-s);
+}
+
+.op__r--sw {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.op__r--sw:hover {
+  background: color-mix(in srgb, var(--on-s) 5%, transparent);
+}
+
+.op__ic {
+  flex-shrink: 0;
+  color: var(--on-s-d);
+}
+
+.op__tx {
+  flex: 1;
+  min-width: 0;
+}
+
+.op__lb {
+  display: block;
+  font-weight: 500;
+}
+
+.op__ht {
+  display: block;
+  color: var(--on-s-d);
+  font-size: 0.875rem;
+}
+
+.op__a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Own arrow, so it can sit further in from the edge than the native one.
+   Its grey reads on both themes. */
+.op__sl {
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  border: 1px solid var(--ol);
+  border-radius: 0.5rem;
+  background: var(--s-lo)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23878d93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 0.75rem center / 1rem;
+  color: var(--on-s);
+  appearance: none;
+}
+
+/* Switch: a hidden native checkbox drives the track and knob */
+.sw {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.5rem;
+}
+
+.sw__in {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sw__tr {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--ol);
+  transition: background-color 0.2s;
+}
+
+.sw__kn {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.2s var(--ease);
+}
+
+.sw__in:checked ~ .sw__tr {
+  background: var(--p);
+}
+
+.sw__in:checked ~ .sw__kn {
+  translate: 1.25rem 0;
+}
+
+.sw__in:focus-visible ~ .sw__tr {
+  outline: 2px solid var(--fc);
+  outline-offset: 2px;
+}
+
+/* High contrast themes drop backgrounds, so draw the switch in system
+   colours */
+@media (forced-colors: active) {
+  .sw {
+    forced-color-adjust: none;
   }
 
-  .btn:active {
-    transform: scale(0.97);
+  .sw__tr {
+    border: 1px solid CanvasText;
+    background: Canvas;
   }
 
-  .btn-filled {
-    background: var(--color-primary-fill);
-    color: var(--color-on-primary);
+  .sw__kn {
+    background: CanvasText;
   }
 
-  .btn-filled:hover {
-    background: var(--color-primary-fill-hover);
+  .sw__in:checked ~ .sw__tr {
+    background: Highlight;
   }
 
-  .btn-filled:active {
-    background: var(--color-primary-fill-active);
+  .sw__in:checked ~ .sw__kn {
+    background: HighlightText;
   }
 
-  .btn-outlined {
-    border-color: var(--color-outline);
+  .sw__in:focus-visible ~ .sw__tr {
+    outline-color: Highlight;
+  }
+}
+
+/* Reading list */
+.rl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.rl__a {
+  display: inline-block;
+  padding: 0.25rem 0;
+  color: var(--p);
+  font-size: 0.95rem;
+}
+
+.rl__t {
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+
+.rl__a:hover .rl__t {
+  text-decoration-thickness: 2px;
+}
+
+.rl__ic {
+  display: inline;
+  vertical-align: -0.15em;
+}
+
+/* Pill buttons with Material state layers */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--p);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn--f {
+  flex: 1;
+  background: var(--pf);
+  color: var(--on-p);
+}
+
+.btn--f:hover {
+  background: var(--pf-h);
+}
+
+.btn--f:active {
+  background: var(--pf-a);
+}
+
+.btn--o {
+  border-color: var(--ol);
+}
+
+.btn--o:hover {
+  background: color-mix(in srgb, var(--p) 10%, transparent);
+}
+
+.btn--o:active {
+  background: color-mix(in srgb, var(--p) 18%, transparent);
+}
+
+.ib {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--on-s-d);
+  transition: background-color 0.15s;
+}
+
+.ib:hover {
+  background: color-mix(in srgb, var(--on-s) 8%, transparent);
+}
+
+.ib:active {
+  background: color-mix(in srgb, var(--on-s) 14%, transparent);
+}
+
+/* Breakpoints: 640, 768, 1024 and 1280px */
+@media (min-width: 640px) {
+  .bc__tx {
+    font-size: 3rem;
+    line-height: 1;
   }
 
-  .btn-outlined:hover {
-    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  .bc__tx--sm {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
   }
 
-  .btn-outlined:active {
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  .bc__n {
+    font-size: 4.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .app {
+    flex-direction: row;
   }
 
-  .icon-btn {
-    display: inline-flex;
+  .app__hd,
+  .sb__x {
+    display: none;
+  }
+
+  /* The settings panel keeps at least 24rem; see SIDEBAR_MIN_REM */
+  .app__mn {
+    order: 1;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
-    color: var(--color-on-surface-dim);
-    transition: background-color 0.15s;
+    width: min(var(--left-w), calc(100% - 24rem));
+    height: 100%;
   }
 
-  .icon-btn:hover {
-    background: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  .app__sc {
+    scale: 0.9;
   }
 
-  .icon-btn:active {
-    background: color-mix(in srgb, var(--color-on-surface) 14%, transparent);
+  .app__rs {
+    display: flex;
+  }
+
+  .app__dr {
+    position: static;
+    z-index: auto;
+    order: 2;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    border-left: 0;
+    transform: none;
+  }
+
+  .ph__kb {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app__mn {
+    padding: 2.5rem;
+  }
+
+  .app__sc {
+    scale: 1;
+  }
+
+  .sb__hd,
+  .sb__bd,
+  .sb__ft {
+    padding-inline: 2rem;
+  }
+
+  .sb__hd {
+    padding-top: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app__sc {
+    scale: 1.1;
+  }
+}
+
+/* Motion, only for those who have not asked for less */
+@media (prefers-reduced-motion: no-preference) {
+  .app__bg {
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+
+  .app__sc {
+    animation: fade-scale 0.6s var(--ease) both;
+  }
+
+  .bc__tx {
+    animation: fade-scale 0.6s var(--ease) both;
+  }
+
+  .sb__s {
+    animation: rise 0.7s var(--ease) both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app__dr,
   .btn,
-  .icon-btn {
+  .ib {
     transition: none;
   }
 
   .btn:active {
     transform: none;
+  }
+
+  .bc__gw {
+    display: none;
+  }
+}
+
+@keyframes fade-scale {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Sections fade up in turn (delay set inline) */
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Slow drift of the backdrop glow behind the lungs */
+@keyframes drift {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(4%, 3%, 0) scale(1.12);
   }
 }

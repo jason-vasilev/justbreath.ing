@@ -1,20 +1,35 @@
-import React, { useId, useState } from "react";
+import type { ComponentChildren } from "preact";
+import { useId, useState } from "preact/hooks";
 import {
   Play,
   Pause,
   RotateCcw,
   Repeat,
   Volume2,
+  Vibrate,
   Moon,
   Sun,
   BookOpen,
   X,
-  CircleAlert,
   ArrowUpRight,
-} from "lucide-react";
+  Metronome,
+} from "./Icons";
 import { Protocol } from "../types";
-import { PROTOCOLS, MAX_DURATION, PHASE_ORDER, PHASE_LABELS } from "../constants";
-import { TimerStatus } from "../hooks/useBreathTimer";
+import {
+  PROTOCOLS,
+  MAX_DURATION,
+  PHASE_ORDER,
+  PHASE_LABELS,
+  clampDuration,
+  minDuration,
+} from "../constants";
+import {
+  CAN_VIBRATE,
+  sampleVibration,
+  TimerStatus,
+} from "../hooks/useBreathTimer";
+import { TICK_SOUNDS, TickSound, previewSound, tickUrl } from "../hooks/sounds";
+import { Logo } from "./Logo";
 
 type Phase = (typeof PHASE_ORDER)[number];
 
@@ -31,31 +46,25 @@ interface SidebarProps {
   setIsLooping: (v: boolean) => void;
   enableSound: boolean;
   setEnableSound: (v: boolean) => void;
+  enableVibration: boolean;
+  setEnableVibration: (v: boolean) => void;
+  tickSound: TickSound;
+  setTickSound: (v: TickSound) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
   onCloseMobile: () => void;
 }
 
-// Logo (the page's h1). The split spans are hidden from AT and the name is
-// given once as plain text so it is not read in pieces.
-export const Logo = () => (
-  <h1 className="select-none text-2xl font-medium tracking-tight">
-    <span className="sr-only">justbreath.ing</span>
-    <span aria-hidden="true">
-      justbreath<span className="text-primary">.</span>ing
-    </span>
-  </h1>
-);
+// External links open in a new tab; NEW_TAB says so to screen readers
+const external = { target: "_blank", rel: "noreferrer" } as const;
+const NEW_TAB = <span className="sr"> (opens in a new tab)</span>;
 
 // Entrance: each section fades up a little after the one before it.
 const rise = (step: number) =>
   ({
-    className: "motion-safe:animate-rise",
+    className: "sb__s",
     style: { animationDelay: `${step * 70}ms` },
   }) as const;
-
-const sectionTitle =
-  "text-xs font-medium uppercase tracking-[0.08em] text-on-surface-dim";
 
 // "4 – 7 – 8": the non-zero phases in order
 const patternOf = (d: Protocol["durations"]) =>
@@ -63,50 +72,44 @@ const patternOf = (d: Protocol["durations"]) =>
     .filter((v) => v > 0)
     .join(" – ");
 
-// Switch (hidden native checkbox; track and knob styled via `peer-*`)
+// Switch: a native checkbox, hidden; the track and knob follow its state
 
 interface SwitchProps {
   label: string;
   hint: string;
-  icon: React.ReactNode;
+  icon: ComponentChildren;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-const Switch: React.FC<SwitchProps> = ({
+const Switch = ({
   label,
   hint,
   icon,
   checked,
   onChange,
-}) => (
-  <label className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-on-surface/5 transition-colors">
-    <span className="text-on-surface-dim">{icon}</span>
-    <span className="flex-1 min-w-0">
-      <span className="block font-medium">{label}</span>
-      <span className="block text-sm text-on-surface-dim">{hint}</span>
+}: SwitchProps) => (
+  <label className="op__r op__r--sw">
+    <span className="op__ic">{icon}</span>
+    <span className="op__tx">
+      <span className="op__lb">{label}</span>
+      <span className="op__ht">{hint}</span>
     </span>
-    <span className="relative inline-flex shrink-0 w-11 h-6">
+    <span className="sw">
       <input
         type="checkbox"
         role="switch"
-        className="sr-only peer"
+        className="sw__in"
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => onChange(e.currentTarget.checked)}
       />
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 rounded-full transition-colors duration-200 bg-outline peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform duration-200 ease-out-expo peer-checked:translate-x-5"
-      />
+      <span aria-hidden="true" className="sw__tr" />
+      <span aria-hidden="true" className="sw__kn" />
     </span>
   </label>
 );
 
-export const Sidebar: React.FC<SidebarProps> = ({
+export const Sidebar = ({
   currentProtocol,
   onProtocolChange,
   onDurationChange,
@@ -118,45 +121,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsLooping,
   enableSound,
   setEnableSound,
+  enableVibration,
+  setEnableVibration,
+  tickSound,
+  setTickSound,
   darkMode,
   toggleDarkMode,
   onCloseMobile,
-}) => {
+}: SidebarProps) => {
   const isCustom = currentProtocol.id === "custom";
   const isRunning = status === "running";
   const id = useId();
-  const timingErrorId = `${id}-timing-error`;
   // Text typed into a duration field, kept until blur so it can be empty or
   // rejected without the field jumping back
   const [drafts, setDrafts] = useState<Partial<Record<Phase, string>>>({});
 
-  const othersAreZero = (phase: Phase) =>
-    PHASE_ORDER.every(
-      (k) => k === phase || currentProtocol.durations[k] === 0,
-    );
-  const zeroPhase = isCustom
-    ? PHASE_ORDER.find(
-        (k) =>
-          drafts[k] !== undefined &&
-          drafts[k] !== "" &&
-          Number(drafts[k]) === 0 &&
-          othersAreZero(k),
-      )
-    : undefined;
-
-  // Commit finite values clamped to 0-MAX_DURATION; skip empty, NaN and all-zero
+  // Commit finite values fitted into the allowed range; skip empty and NaN
   const handleDurationInput = (phase: Phase, raw: string) => {
     const value = raw.trim() === "" ? NaN : Number(raw);
     if (!Number.isFinite(value)) {
       setDrafts((d) => ({ ...d, [phase]: raw }));
       return;
     }
-    const clamped = Math.min(MAX_DURATION, Math.max(0, value));
+    // A hold is 0 or at least 1 s. Between the two, go the way the value
+    // moved, so the arrow keys step down from 1 to 0 and up from 0 to 1.
+    const clamped =
+      minDuration(phase) === 0 && value > 0 && value < 1
+        ? value < currentProtocol.durations[phase] ? 0 : 1
+        : clampDuration(phase, value);
     setDrafts((d) => ({
       ...d,
       [phase]: clamped === value ? raw : String(clamped),
     }));
-    if (clamped === 0 && othersAreZero(phase)) return;
     onDurationChange(phase, clamped);
   };
 
@@ -168,144 +164,112 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
 
   return (
-    <aside className="h-full w-full flex flex-col bg-surface text-on-surface">
-      {/* Header */}
-      <div className="px-5 lg:px-8 pt-5 lg:pt-7 pb-3 flex items-center justify-between gap-2 shrink-0">
-        {isDesktop ? (
-          <Logo />
-        ) : (
-          <h2 className="text-xl font-medium">Settings</h2>
-        )}
-        <div className="flex items-center -mr-2">
-          <button
-            type="button"
-            onClick={toggleDarkMode}
-            aria-label={darkMode ? "Use light theme" : "Use dark theme"}
-            title={darkMode ? "Use light theme" : "Use dark theme"}
-            className="icon-btn"
-          >
-            {darkMode ? (
-              <Sun size={22} aria-hidden="true" />
-            ) : (
-              <Moon size={22} aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            aria-label="Close settings"
-            className="icon-btn md:hidden"
-          >
-            <X size={22} aria-hidden="true" />
-          </button>
+    <aside className="sb">
+      {/* Header, as wide as the content below it */}
+      <div className="sb__hd">
+        <div className="sb__in sb__bar">
+          {isDesktop ? <Logo /> : <h2 className="sb__h">Settings</h2>}
+          <div className="sb__ac">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label={darkMode ? "Use light theme" : "Use dark theme"}
+              title={darkMode ? "Use light theme" : "Use dark theme"}
+              className="ib"
+            >
+              {darkMode ? (
+                <Sun size={22} aria-hidden="true" />
+              ) : (
+                <Moon size={22} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close settings"
+              className="ib sb__x"
+            >
+              <X size={22} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="px-5 lg:px-8 py-4 space-y-8 w-full max-w-2xl mx-auto">
+      <div className="sb__bd">
+        <div className="sb__in sb__ct">
           {/* Protocol Selection */}
           <fieldset {...rise(0)}>
-            <legend className={`${sectionTitle} mb-3`}>Protocol</legend>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <legend className="sb__t">Protocol</legend>
+            {/* Two columns only when the panel itself has room for them */}
+            <div className="pr">
               {PROTOCOLS.map((p) => {
                 const selected = p.id === currentProtocol.id;
                 return (
                   <label
                     key={p.id}
-                    className={`relative flex items-center justify-between gap-3 min-h-14 px-4 py-2.5 rounded-xl border cursor-pointer transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
-                      selected
-                        ? "border-primary bg-primary-container text-on-primary-container"
-                        : "border-outline-subtle bg-surface-low hover:bg-primary/8"
-                    }`}
+                    className={`pr__c${selected ? " pr__c--on" : ""}`}
                   >
                     <input
                       type="radio"
                       name={`${id}-protocol`}
-                      className="sr-only"
+                      className="sr"
                       checked={selected}
                       onChange={() => onProtocolChange(p)}
                     />
-                    <span className="font-medium">{p.name}</span>
-                    <span
-                      className={`text-sm tabular-nums whitespace-nowrap ${selected ? "" : "text-on-surface-dim"}`}
-                    >
+                    <span className="pr__n">{p.name}</span>
+                    <span className="pr__p">
                       {p.id === "custom" ? "Yours" : patternOf(p.durations)}
                     </span>
                   </label>
                 );
               })}
             </div>
-            <p className="mt-3 text-[0.95rem] leading-relaxed text-on-surface-dim">
-              {currentProtocol.description}
-            </p>
+            <p className="sb__ds">{currentProtocol.description}</p>
           </fieldset>
 
           {/* Timing: editable only for the custom protocol */}
           {isCustom && (
-            <section className="motion-safe:animate-rise" aria-labelledby={`${id}-timing`}>
-              <h2 id={`${id}-timing`} className={`${sectionTitle} mb-3`}>
+            <section className="sb__s" aria-labelledby={`${id}-timing`}>
+              <h2 id={`${id}-timing`} className="sb__t">
                 Your timing, in seconds
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="tm">
                 {PHASE_ORDER.map((phase) => (
-                  <div
-                    key={phase}
-                    className="px-3 pt-2 pb-1.5 rounded-xl border border-outline-subtle bg-surface-low transition-colors focus-within:border-primary has-aria-invalid:border-error"
-                  >
-                    <label
-                      htmlFor={`${id}-${phase}`}
-                      className="block text-sm text-on-surface-dim"
-                    >
+                  <div key={phase} className="tm__f">
+                    <label htmlFor={`${id}-${phase}`} className="tm__l">
                       {phase === "holdOut" ? "Hold empty" : PHASE_LABELS[phase]}
                     </label>
                     <input
                       id={`${id}-${phase}`}
                       type="number"
                       inputMode="decimal"
-                      min="0"
+                      min={minDuration(phase)}
                       max={MAX_DURATION}
                       step="0.5"
                       value={drafts[phase] ?? currentProtocol.durations[phase]}
-                      onChange={(e) =>
-                        handleDurationInput(phase, e.target.value)
+                      // onInput: in Preact, change fires only on commit
+                      onInput={(e) =>
+                        handleDurationInput(phase, e.currentTarget.value)
                       }
                       onBlur={() => clearDraft(phase)}
-                      aria-invalid={zeroPhase === phase || undefined}
-                      aria-describedby={
-                        zeroPhase === phase ? timingErrorId : undefined
-                      }
-                      className="w-full bg-transparent text-2xl font-medium tabular-nums outline-hidden"
+                      className="tm__i"
                     />
                   </div>
                 ))}
               </div>
-              {zeroPhase && (
-                <p
-                  id={timingErrorId}
-                  role="alert"
-                  className="mt-3 flex items-start gap-2 text-sm font-medium text-error"
-                >
-                  <CircleAlert
-                    size={18}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                  At least one phase must be longer than 0 seconds.
-                </p>
-              )}
             </section>
           )}
 
           {/* Options */}
           <section {...rise(1)} aria-labelledby={`${id}-options`}>
-            <h2 id={`${id}-options`} className={`${sectionTitle} mb-3`}>
+            <h2 id={`${id}-options`} className="sb__t">
               Options
             </h2>
-            <div className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
+            <div className="op">
               <Switch
                 label="Loop"
-                hint="Repeat until you stop"
+                hint="Repeats until you stop"
                 icon={<Repeat size={20} aria-hidden="true" />}
                 checked={isLooping}
                 onChange={setIsLooping}
@@ -317,35 +281,85 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 checked={enableSound}
                 onChange={setEnableSound}
               />
+              {enableSound && (
+                // A div, not a label, so the credit link is not part of
+                // the select's name
+                <div className="op__r">
+                  <span className="op__ic">
+                    <Metronome size={20} aria-hidden="true" />
+                  </span>
+                  <span className="op__tx">
+                    <label htmlFor={`${id}-tick`} className="op__lb">
+                      Tick sound
+                    </label>
+                    <span className="op__ht">
+                      <a
+                        href="https://kenney.nl/assets/interface-sounds"
+                        className="op__a"
+                        {...external}
+                      >
+                        By Kenney
+                        {NEW_TAB}
+                      </a>
+                      , licensed under CC0
+                    </span>
+                  </span>
+                  <select
+                    id={`${id}-tick`}
+                    value={tickSound}
+                    onChange={(e) => {
+                      const next = e.currentTarget.value as TickSound;
+                      setTickSound(next);
+                      previewSound(tickUrl(next));
+                    }}
+                    className="op__sl"
+                  >
+                    {TICK_SOUNDS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {/* Hidden where vibration can't work, such as on iPhones */}
+              {CAN_VIBRATE && (
+                <Switch
+                  label="Vibration"
+                  hint="Feel each phase and second"
+                  icon={<Vibrate size={20} aria-hidden="true" />}
+                  checked={enableVibration}
+                  onChange={(on) => {
+                    setEnableVibration(on);
+                    if (on) sampleVibration();
+                  }}
+                />
+              )}
             </div>
           </section>
 
           {/* Resources */}
           {currentProtocol.resources.length > 0 && (
             <section {...rise(2)} aria-labelledby={`${id}-resources`}>
-              <h2
-                id={`${id}-resources`}
-                className={`${sectionTitle} mb-3 flex items-center gap-2`}
-              >
+              <h2 id={`${id}-resources`} className="sb__t sb__t--ic">
                 <BookOpen size={14} aria-hidden="true" /> Read more
               </h2>
-              <ul className="rounded-xl border border-outline-subtle bg-surface-low overflow-hidden divide-y divide-outline-subtle">
+              <ul className="rl">
                 {currentProtocol.resources.map((r) => (
                   <li key={r.url}>
                     <a
                       href={r.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-[0.95rem] hover:bg-on-surface/5 transition-colors -outline-offset-2"
+                      className="rl__a"
+                      {...external}
                     >
-                      <span className="min-w-0">
-                        {r.title}
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </span>
+                      <span className="rl__t">{r.title}</span>
+                      {NEW_TAB}
+                      {/* The no-break space keeps the icon with the last word */}
+                      {"\u00a0"}
                       <ArrowUpRight
-                        size={18}
+                        size={16}
                         aria-hidden="true"
-                        className="shrink-0 text-on-surface-dim"
+                        className="rl__ic"
                       />
                     </a>
                   </li>
@@ -357,13 +371,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Actions */}
-      <div className="px-5 lg:px-8 py-4 border-t border-outline-subtle shrink-0">
-        <div className="w-full max-w-2xl mx-auto flex gap-2">
-          <button
-            type="button"
-            onClick={onToggle}
-            className="btn btn-filled flex-1"
-          >
+      <div className="sb__ft">
+        <div className="sb__in sb__bar">
+          <button type="button" onClick={onToggle} className="btn btn--f">
             {isRunning ? (
               <Pause size={18} fill="currentColor" aria-hidden="true" />
             ) : (
@@ -371,11 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             {isRunning ? "Pause" : status === "paused" ? "Resume" : "Start"}
           </button>
-          <button
-            type="button"
-            onClick={onReset}
-            className="btn btn-outlined"
-          >
+          <button type="button" onClick={onReset} className="btn btn--o">
             <RotateCcw size={18} aria-hidden="true" />
             Reset
           </button>

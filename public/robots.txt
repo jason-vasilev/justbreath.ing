@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /logo-options/
+
+Sitemap: https://www.justbreath.ing/sitemap.xml

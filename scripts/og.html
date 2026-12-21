@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Share image (public/og.png, 1200×630). Render it with: node scripts/og.mjs -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: N; src: url(.cache/Nunito.ttf); font-weight: 200 1000; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: N, 'Nunito', system-ui, sans-serif;
+    color: #171b1f;
+    background:
+      radial-gradient(520px 440px at 925px 330px, #dcebfd 0%, #eef5fe 55%, rgb(247 250 254 / 0) 100%),
+      #f7fafe;
+  }
+  .tx { position: absolute; left: 88px; top: 84px; width: 640px; }
+  .lo { display: block; width: 300px; height: auto; color: #0364b4; }
+  h1 {
+    margin-top: 54px;
+    font-size: 96px; line-height: 1; font-weight: 850; letter-spacing: -0.02em;
+    color: #0c1014;
+  }
+  h1 em { font-style: normal; color: #0364b4; }
+  p {
+    margin-top: 28px; width: 540px;
+    font-size: 32px; line-height: 1.3; font-weight: 500; color: #3d4752;
+  }
+  .ch { display: flex; gap: 14px; margin-top: 36px; }
+  .ch span {
+    padding: 11px 22px; border-radius: 999px;
+    font-size: 24px; font-weight: 700; color: #0364b4;
+    background: #fff; box-shadow: inset 0 0 0 2px #cfe2fb;
+  }
+  .lu { position: absolute; left: 700px; top: 92px; width: 450px; height: 465px; }
+</style>
+</head>
+<body>
+  <div class="tx">
+    <!--LOGO-->
+    <h1>Breathwork,<br /><em>made easy.</em></h1>
+    <p>A free breathing timer. Set every inhale, hold and exhale to suit you.</p>
+    <div class="ch"><span>Box &amp; 4-7-8</span><span>Voice cues</span><span>No sign-up</span></div>
+  </div>
+
+  <!-- Lungs from components/BreathCircle.tsx, filled with the four phase colours -->
+  <svg class="lu" viewBox="10 4 180 186" aria-hidden="true">
+    <defs>
+      <!-- Bottom to top: warm coral at the base, blue at the top -->
+      <linearGradient id="f" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#fb8a72" />
+        <stop offset=".45" stop-color="#9ba9fb" />
+        <stop offset="1" stop-color="#60a5fa" />
+      </linearGradient>
+      <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0364b4" flood-opacity=".18" />
+      </filter>
+    </defs>
+    <g filter="url(#s)">
+      <path fill="url(#f)" d="M88 52C87 38 80 27 68 28C50 30 37 56 31 84C25 112 21 141 24 162C25 171 32 174 39 169C53 158 71 151 86 157C93 160 95 150 93 138C91 120 94 102 92 86C91 72 89 62 88 52ZM112 52C113 38 120 27 132 28C150 30 163 56 169 84C175 112 179 141 176 162C175 171 168 174 161 169C149 160 132 156 121 158C115 159 112 151 117 146C125 140 129 128 123 118C116 110 108 104 108 90C108 72 111 62 112 52Z" />
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#171b1f" stroke-opacity=".16" stroke-width="1.3" d="M30 104C45 116 57 135 62 156M37 112C55 105 73 102 91 104M170 98C156 113 145 133 140 157" />
+      <path stroke="#7fa6f6" stroke-width="7" d="M100 66V72Q93 78 87 88M100 72Q108 78 115 90" />
+      <path stroke="#7fa6f6" stroke-width="9" d="M100 14V70" />
+      <path stroke="#fff" stroke-opacity=".5" stroke-width="2.6" d="M87 88Q79 78 71 60M87 88Q74 96 57 104M87 88Q83 112 72 138M115 90Q123 76 131 60M115 90Q126 108 141 128M115 90Q120 114 127 148" />
+      <path stroke="#fff" stroke-opacity=".5" stroke-width="1.6" d="M71 60Q62 54 55 52M71 60Q72 50 73 41M57 104Q47 99 40 94M57 104Q49 114 45 123M72 138Q60 140 51 150M72 138Q74 150 72 158M131 60Q140 54 147 52M131 60Q130 50 129 41M141 128Q151 123 158 116M141 128Q149 138 153 149M127 148Q136 154 147 156" />
+      <path stroke="#fff" stroke-opacity=".45" stroke-width="1.4" d="M96.5 22h7M96.5 30h7M96.5 38h7M96.5 46h7M96.5 54h7M96.5 62h7" />
+    </g>
+  </svg>
+</body>
+</html>
