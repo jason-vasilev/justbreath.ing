@@ -365,7 +365,13 @@ export default function App() {
         inert={isMobileDrawerOpen}
         className="app__mn"
         style={{ "--left-w": `${leftPanelWidth}%` }}
+        aria-labelledby={`${MAIN_ID}-h`}
       >
+        {/* For screen-reader users who move by headings; the settings panel
+            has the page's h1 on desktop */}
+        <h2 id={`${MAIN_ID}-h`} className="sr">
+          Breathing
+        </h2>
         {/* Backdrop: a soft primary glow that drifts slowly */}
         <div aria-hidden="true" className="app__bg" />
 
