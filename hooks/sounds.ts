@@ -21,21 +21,20 @@ export const TICK_SOUNDS = [
 export type TickSound = (typeof TICK_SOUNDS)[number]["id"];
 export const isTickSound = (v: unknown): v is TickSound =>
   TICK_SOUNDS.some((t) => t.id === v);
-export const DEFAULT_TICK: TickSound = "none";
+export const DEFAULT_TICK: TickSound = "drop";
 /** The file of a tick sound, or null for "none", which has no file. */
 export const tickUrl = (name: TickSound): string | null =>
   name === "none" ? null : `${BASE}ticks/${name}.m4a`;
 
 /**
  * The tick sound to start with. Older versions saved it as `tickSound` and
- * played it only while `enableSound` was on, so that value counts only if
- * sound was on: people who had silence keep it.
+ * played it only while `enableSound` was on, so people who had sound off
+ * get "none": they keep their silence.
  */
 export const savedTick = (saved: Record<string, unknown>): TickSound => {
   if (isTickSound(saved.tick)) return saved.tick;
-  if (saved.enableSound !== true) return DEFAULT_TICK;
-  // "drop" was the default then
-  return isTickSound(saved.tickSound) ? saved.tickSound : "drop";
+  if (saved.enableSound === false) return "none";
+  return isTickSound(saved.tickSound) ? saved.tickSound : DEFAULT_TICK;
 };
 
 type AudioContextCtor = typeof AudioContext;

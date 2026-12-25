@@ -96,18 +96,26 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
   // Stop a cue that is still playing when the timer unmounts
   useEffect(() => stopVoice, [stopVoice]);
 
-  // Marks each second with a tick sound, a vibration, or both
-  const playTick = useCallback(() => {
+  const playTickSound = useCallback(() => {
     const url = tickUrl(tickSoundRef.current);
     if (url) playSound(url);
-    if (enableVibrationRef.current) vibrate(SECOND_TAP_MS);
   }, []);
 
-  const playVoice = useCallback((p: PhaseType) => {
-    if (!enableSoundRef.current) return;
+  // Marks each second with a tick sound, a vibration, or both
+  const playTick = useCallback(() => {
+    playTickSound();
+    if (enableVibrationRef.current) vibrate(SECOND_TAP_MS);
+  }, [playTickSound]);
+
+  // Marks the start of a phase: the voice names it, or a tick if the voice is off
+  const playPhaseCue = useCallback((p: PhaseType) => {
+    if (!enableSoundRef.current) {
+      playTickSound();
+      return;
+    }
     stopVoice();
     voiceRef.current = playSound(VOICE_URLS[p]);
-  }, [stopVoice]);
+  }, [stopVoice, playTickSound]);
 
   const getDurationMs = useCallback((p: PhaseType) => durationsRef.current[p] * 1000, []);
 
@@ -130,13 +138,13 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
     const seconds = Math.ceil(getDurationMs(next) / 1000);
     phaseRef.current = next;
     phaseStartRef.current = now;
-    lastSecondsRef.current = seconds; // so we don't tick at the start of the phase
+    lastSecondsRef.current = seconds; // the phase cue marks the start, so don't tick again
     setPhase(next);
     setSecondsRemaining(seconds);
     setPhaseKey(k => k + 1);
-    playVoice(next);
+    playPhaseCue(next);
     if (enableVibrationRef.current) vibrate(PHASE_PULSE_MS);
-  }, [getDurationMs, playVoice]);
+  }, [getDurationMs, playPhaseCue]);
 
   // Return the timer to the idle-looking start position with the given status.
   const rewind = useCallback((next: 'idle' | 'finished') => {
@@ -186,7 +194,7 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
     if (currentSeconds !== lastSecondsRef.current) {
       const maxSeconds = Math.ceil(duration / 1000);
       setSecondsRemaining(currentSeconds);
-      // Tick if not at the very start (voice handles start) and not at the end
+      // Tick if not at the very start (the phase cue handles start) and not at the end
       if (currentSeconds > 0 && currentSeconds < maxSeconds) {
         playTick();
       }

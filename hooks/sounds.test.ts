@@ -66,10 +66,10 @@ describe("tickUrl", () => {
 
 describe("savedTick", () => {
   it.each([
-    ["nothing saved", {}, "none"],
+    ["nothing saved", {}, "drop"],
     ["a saved choice, with voice off", { tick: "select", enableSound: false }, "select"],
     ["none, with voice on", { tick: "none", enableSound: true }, "none"],
-    ["an unknown sound", { tick: "gong" }, "none"],
+    ["an unknown sound", { tick: "gong" }, "drop"],
     ["old settings with sound on", { tickSound: "tick", enableSound: true }, "tick"],
     ["old settings with sound off", { tickSound: "drop", enableSound: false }, "none"],
     ["old settings from before tick sounds", { enableSound: true }, "drop"],

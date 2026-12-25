@@ -73,7 +73,7 @@ export default function App() {
     typeof saved.isLooping === "boolean" ? saved.isLooping : true,
   );
   const [enableSound, setEnableSound] = useState(() =>
-    typeof saved.enableSound === "boolean" ? saved.enableSound : false,
+    typeof saved.enableSound === "boolean" ? saved.enableSound : true,
   );
   const [enableVibration, setEnableVibration] = useState(() =>
     typeof saved.enableVibration === "boolean" ? saved.enableVibration : false,

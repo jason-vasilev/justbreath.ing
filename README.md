@@ -10,7 +10,7 @@ Features:
 
 - Preset and custom breathing protocols
 - Looping sessions and a cycle counter
-- Optional voice cues, ticks each second and vibration, each set on its own
+- Voice cues and ticks each second, on by default, and optional vibration
 - Works offline once visited (service worker)
 - Light and dark themes, sharing a design with wandomize.me
 - Space starts and pauses; the screen stays awake during a session
