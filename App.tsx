@@ -5,7 +5,7 @@ import { Sidebar } from "./components/Sidebar";
 import { Logo } from "./components/Logo";
 import { BreathCircle } from "./components/BreathCircle";
 import { useBreathTimer } from "./hooks/useBreathTimer";
-import { DEFAULT_TICK, TickSound, isTickSound } from "./hooks/sounds";
+import { TickSound, savedTick } from "./hooks/sounds";
 import { Protocol } from "./types";
 import { PROTOCOLS, PHASE_ORDER, PHASE_LABELS, PHASE_COLORS } from "./constants";
 import {
@@ -78,9 +78,7 @@ export default function App() {
   const [enableVibration, setEnableVibration] = useState(() =>
     typeof saved.enableVibration === "boolean" ? saved.enableVibration : false,
   );
-  const [tickSound, setTickSound] = useState<TickSound>(() =>
-    isTickSound(saved.tickSound) ? saved.tickSound : DEFAULT_TICK,
-  );
+  const [tickSound, setTickSound] = useState<TickSound>(() => savedTick(saved));
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
     () => !!window.matchMedia && window.matchMedia(DESKTOP_QUERY).matches,
@@ -132,7 +130,7 @@ export default function App() {
           isLooping,
           enableSound,
           enableVibration,
-          tickSound,
+          tick: tickSound,
           darkMode,
           leftPanelWidth,
         }),

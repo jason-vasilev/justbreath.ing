@@ -82,13 +82,7 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
 }
 
-const Switch = ({
-  label,
-  hint,
-  icon,
-  checked,
-  onChange,
-}: SwitchProps) => (
+const Switch = ({ label, hint, icon, checked, onChange }: SwitchProps) => (
   <label className="op__r op__r--sw">
     <span className="op__ic">{icon}</span>
     <span className="op__tx">
@@ -147,7 +141,9 @@ export const Sidebar = ({
     // moved, so the arrow keys step down from 1 to 0 and up from 0 to 1.
     const clamped =
       minDuration(phase) === 0 && value > 0 && value < 1
-        ? value < currentProtocol.durations[phase] ? 0 : 1
+        ? value < currentProtocol.durations[phase]
+          ? 0
+          : 1
         : clampDuration(phase, value);
     setDrafts((d) => ({
       ...d,
@@ -275,53 +271,52 @@ export const Sidebar = ({
                 onChange={setIsLooping}
               />
               <Switch
-                label="Voice and ticks"
-                hint="Hear each phase and second"
+                label="Voice"
+                hint="Hear each phase spoken aloud"
                 icon={<Volume2 size={20} aria-hidden="true" />}
                 checked={enableSound}
                 onChange={setEnableSound}
               />
-              {enableSound && (
-                // A div, not a label, so the credit link is not part of
-                // the select's name
-                <div className="op__r">
-                  <span className="op__ic">
-                    <Metronome size={20} aria-hidden="true" />
+              {/* A div, not a label, so the credit link is not part of the
+                  select's name */}
+              <div className="op__r">
+                <span className="op__ic">
+                  <Metronome size={20} aria-hidden="true" />
+                </span>
+                <span className="op__tx">
+                  <label htmlFor={`${id}-tick`} className="op__lb">
+                    Tick sound
+                  </label>
+                  <span className="op__ht">
+                    <a
+                      href="https://kenney.nl/assets/interface-sounds"
+                      className="op__a"
+                      {...external}
+                    >
+                      By Kenney
+                      {NEW_TAB}
+                    </a>
+                    , licensed under CC0
                   </span>
-                  <span className="op__tx">
-                    <label htmlFor={`${id}-tick`} className="op__lb">
-                      Tick sound
-                    </label>
-                    <span className="op__ht">
-                      <a
-                        href="https://kenney.nl/assets/interface-sounds"
-                        className="op__a"
-                        {...external}
-                      >
-                        By Kenney
-                        {NEW_TAB}
-                      </a>
-                      , licensed under CC0
-                    </span>
-                  </span>
-                  <select
-                    id={`${id}-tick`}
-                    value={tickSound}
-                    onChange={(e) => {
-                      const next = e.currentTarget.value as TickSound;
-                      setTickSound(next);
-                      previewSound(tickUrl(next));
-                    }}
-                    className="op__sl"
-                  >
-                    {TICK_SOUNDS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                </span>
+                <select
+                  id={`${id}-tick`}
+                  value={tickSound}
+                  onChange={(e) => {
+                    const next = e.currentTarget.value as TickSound;
+                    setTickSound(next);
+                    const url = tickUrl(next);
+                    if (url) previewSound(url);
+                  }}
+                  className="op__sl"
+                >
+                  {TICK_SOUNDS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {/* Hidden where vibration can't work, such as on iPhones */}
               {CAN_VIBRATE && (
                 <Switch
@@ -347,11 +342,7 @@ export const Sidebar = ({
               <ul className="rl">
                 {currentProtocol.resources.map((r) => (
                   <li key={r.url}>
-                    <a
-                      href={r.url}
-                      className="rl__a"
-                      {...external}
-                    >
+                    <a href={r.url} className="rl__a" {...external}>
                       <span className="rl__t">{r.title}</span>
                       {NEW_TAB}
                       {/* The no-break space keeps the icon with the last word */}

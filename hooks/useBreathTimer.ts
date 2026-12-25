@@ -6,9 +6,10 @@ import { VOICE_URLS, TickSound, DEFAULT_TICK, tickUrl, playSound, preloadSounds,
 interface UseBreathTimerProps {
   durations: Protocol['durations'];
   isLooping: boolean;
+  // Voice cues only; ticks follow tickSound
   enableSound?: boolean;
   enableVibration?: boolean;
-  // The tick sound chosen in the settings
+  // The tick sound chosen in the settings; "none" is silent
   tickSound?: TickSound;
 }
 
@@ -76,8 +77,12 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
 
   // Load the sounds as soon as they are switched on, so the first cue plays
   useEffect(() => {
-    if (enableSound) preloadSounds([...new Set(Object.values(VOICE_URLS)), tickUrl(tickSound)]);
-  }, [enableSound, tickSound]);
+    if (enableSound) preloadSounds([...new Set(Object.values(VOICE_URLS))]);
+  }, [enableSound]);
+  useEffect(() => {
+    const url = tickUrl(tickSound);
+    if (url) preloadSounds([url]);
+  }, [tickSound]);
 
   const stopVoice = useCallback(() => {
     try {
@@ -93,7 +98,8 @@ export const useBreathTimer = ({ durations, isLooping, enableSound, enableVibrat
 
   // Marks each second with a tick sound, a vibration, or both
   const playTick = useCallback(() => {
-    if (enableSoundRef.current) playSound(tickUrl(tickSoundRef.current));
+    const url = tickUrl(tickSoundRef.current);
+    if (url) playSound(url);
     if (enableVibrationRef.current) vibrate(SECOND_TAP_MS);
   }, []);
 

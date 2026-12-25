@@ -10,7 +10,7 @@ Features:
 
 - Preset and custom breathing protocols
 - Looping sessions and a cycle counter
-- Optional voice cues, ticks each second and vibration
+- Optional voice cues, ticks each second and vibration, each set on its own
 - Works offline once visited (service worker)
 - Light and dark themes, sharing a design with wandomize.me
 - Space starts and pauses; the screen stays awake during a session
@@ -53,6 +53,14 @@ types.ts              Shared types
 
 `npm test` runs the unit tests (Vitest), which sit next to the code they
 test as `*.test.ts`. The deploy workflow runs them before each build.
+
+## Dependency overrides
+
+`overrides` in `package.json` moves `css-select`, `css-what` and
+`node-html-parser` to versions without known vulnerabilities. `svgo` and
+`vite-prerender-plugin` (part of the Preact preset) still ask for older ones.
+Remove each override once those packages accept the fixed versions and
+`npm audit` stays clean without it.
 
 ## Deployment
 

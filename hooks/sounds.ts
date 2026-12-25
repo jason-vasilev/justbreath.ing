@@ -13,6 +13,7 @@ export const VOICE_URLS: Record<PhaseType, string> = {
 
 // Tick sounds the user can pick from in the settings
 export const TICK_SOUNDS = [
+  { id: "none", label: "None" },
   { id: "tick", label: "Tick" },
   { id: "select", label: "Select" },
   { id: "drop", label: "Drop" },
@@ -20,8 +21,22 @@ export const TICK_SOUNDS = [
 export type TickSound = (typeof TICK_SOUNDS)[number]["id"];
 export const isTickSound = (v: unknown): v is TickSound =>
   TICK_SOUNDS.some((t) => t.id === v);
-export const DEFAULT_TICK: TickSound = "drop";
-export const tickUrl = (name: TickSound) => `${BASE}ticks/${name}.m4a`;
+export const DEFAULT_TICK: TickSound = "none";
+/** The file of a tick sound, or null for "none", which has no file. */
+export const tickUrl = (name: TickSound): string | null =>
+  name === "none" ? null : `${BASE}ticks/${name}.m4a`;
+
+/**
+ * The tick sound to start with. Older versions saved it as `tickSound` and
+ * played it only while `enableSound` was on, so that value counts only if
+ * sound was on: people who had silence keep it.
+ */
+export const savedTick = (saved: Record<string, unknown>): TickSound => {
+  if (isTickSound(saved.tick)) return saved.tick;
+  if (saved.enableSound !== true) return DEFAULT_TICK;
+  // "drop" was the default then
+  return isTickSound(saved.tickSound) ? saved.tickSound : "drop";
+};
 
 type AudioContextCtor = typeof AudioContext;
 const getAudioContextClass = (): AudioContextCtor | undefined =>
@@ -78,7 +93,11 @@ export const dropPriming = (ac: AudioContext, b: AudioBuffer): AudioBuffer => {
   const primingLeft = near(r, 0) || near(r, 1024) || near(r, 576);
   const skip = Math.round(PRIMING * rate);
   if (!primingLeft || b.length <= skip) return b;
-  const out = ac.createBuffer(b.numberOfChannels, b.length - skip, b.sampleRate);
+  const out = ac.createBuffer(
+    b.numberOfChannels,
+    b.length - skip,
+    b.sampleRate,
+  );
   for (let c = 0; c < b.numberOfChannels; c++)
     out.getChannelData(c).set(b.getChannelData(c).subarray(skip));
   return out;

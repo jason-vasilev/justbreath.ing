@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropPriming } from "./sounds";
+import { dropPriming, savedTick, tickUrl } from "./sounds";
 
 // Minimal stand-ins for the Web Audio objects dropPriming uses
 const buffer = (length: number, sampleRate = 48_000) => {
@@ -54,5 +54,26 @@ describe("dropPriming", () => {
   it("leaves a buffer no longer than the priming alone", () => {
     const b = buffer(1024);
     expect(dropPriming(ac, b)).toBe(b);
+  });
+});
+
+describe("tickUrl", () => {
+  it("has no file for none", () => {
+    expect(tickUrl("none")).toBeNull();
+    expect(tickUrl("drop")).toMatch(/sounds\/ticks\/drop\.m4a$/);
+  });
+});
+
+describe("savedTick", () => {
+  it.each([
+    ["nothing saved", {}, "none"],
+    ["a saved choice, with voice off", { tick: "select", enableSound: false }, "select"],
+    ["none, with voice on", { tick: "none", enableSound: true }, "none"],
+    ["an unknown sound", { tick: "gong" }, "none"],
+    ["old settings with sound on", { tickSound: "tick", enableSound: true }, "tick"],
+    ["old settings with sound off", { tickSound: "drop", enableSound: false }, "none"],
+    ["old settings from before tick sounds", { enableSound: true }, "drop"],
+  ])("handles %s", (_, saved, expected) => {
+    expect(savedTick(saved)).toBe(expected);
   });
 });
