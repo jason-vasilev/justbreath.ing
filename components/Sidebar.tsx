@@ -288,6 +288,7 @@ export const Sidebar = ({
                     Tick sound
                   </label>
                   <span className="op__ht">
+                    Marks each second.{" "}
                     <a
                       href="https://kenney.nl/assets/interface-sounds"
                       className="op__a"

@@ -26,6 +26,9 @@ export const DEFAULT_TICK: TickSound = "drop";
 export const tickUrl = (name: TickSound): string | null =>
   name === "none" ? null : `${BASE}ticks/${name}.m4a`;
 
+/** The tick choice as saved; savedTick reads it back. */
+export const tickSetting = (tick: TickSound) => ({ tick });
+
 /**
  * The tick sound to start with. Older versions saved it as `tickSound` and
  * played it only while `enableSound` was on, so people who had sound off

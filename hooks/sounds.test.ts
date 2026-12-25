@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropPriming, savedTick, tickUrl } from "./sounds";
+import { TICK_SOUNDS, dropPriming, savedTick, tickSetting, tickUrl } from "./sounds";
 
 // Minimal stand-ins for the Web Audio objects dropPriming uses
 const buffer = (length: number, sampleRate = 48_000) => {
@@ -65,6 +65,14 @@ describe("tickUrl", () => {
 });
 
 describe("savedTick", () => {
+  it.each(TICK_SOUNDS.map((t) => t.id))("reads back a saved %s", (id) => {
+    // Through JSON, as in localStorage, with the voice off and on
+    for (const enableSound of [false, true]) {
+      const saved = JSON.parse(JSON.stringify({ enableSound, ...tickSetting(id) }));
+      expect(savedTick(saved)).toBe(id);
+    }
+  });
+
   it.each([
     ["nothing saved", {}, "drop"],
     ["a saved choice, with voice off", { tick: "select", enableSound: false }, "select"],
